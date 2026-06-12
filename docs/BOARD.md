@@ -24,7 +24,7 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
 - [x] E2. Content script confirma call ativa e detecta fim (lógica testável).
 - [x] E3. Offscreen: capturar aba + mic e mixar (Web Audio) — funções puras de
       montagem do grafo testadas; integração mínima.
-- [ ] E4. Gravar com MediaRecorder e salvar no IndexedDB (camada de storage do
+- [x] E4. Gravar com MediaRecorder e salvar no IndexedDB (camada de storage do
       contrato, com teste).
 - [ ] E5. Abrir a página de revisão ao encerrar + indicador de gravação.
 
