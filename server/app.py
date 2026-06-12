@@ -1,8 +1,49 @@
-from fastapi import FastAPI
+import tempfile
+from pathlib import Path
+from typing import Optional
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import JSONResponse
+
+from server.jobs import FilaJobs
+from transcrever.transcriber import OpcoesTranscricao, Transcritor
 
 app = FastAPI(title="MeetingTranscriptor API")
+
+
+def _criar_transcritor(opcoes_dict: dict) -> Transcritor:
+    opcoes = OpcoesTranscricao(**opcoes_dict)
+    return Transcritor(opcoes)
+
+
+fila = FilaJobs(_criar_transcritor)
 
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.post("/api/transcribe", status_code=202)
+async def transcribe(
+    file: UploadFile = File(...),
+    language: Optional[str] = Form(None),
+    min_speakers: Optional[int] = Form(None),
+    max_speakers: Optional[int] = Form(None),
+):
+    conteudo = await file.read()
+    sufixo = Path(file.filename or "audio.wav").suffix or ".wav"
+    tmp = tempfile.NamedTemporaryFile(delete=False, suffix=sufixo)
+    tmp.write(conteudo)
+    tmp.flush()
+
+    opcoes_dict = {}
+    if language:
+        opcoes_dict["idioma"] = language
+    if min_speakers is not None:
+        opcoes_dict["falantes_min"] = min_speakers
+    if max_speakers is not None:
+        opcoes_dict["falantes_max"] = max_speakers
+
+    job_id = fila.submeter(Path(tmp.name), opcoes_dict)
+    return JSONResponse(status_code=202, content={"job_id": job_id})
