@@ -36,7 +36,7 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
 - [x] U4. Renomear falante (propaga + persiste) — testado.
 - [x] U5. Clique na fala → toca o trecho; destaque do trecho ativo (testado).
 - [x] U6. Botão Transcrever chamando o backend + barra de progresso (SSE).
-- [ ] U7. Exportar txt/srt/json.
+- [x] U7. Exportar txt/srt/json.
 
 ## Dependências entre tarefas
 - U6 depende de B1–B4 (API pronta). U1–U5 podem andar antes, usando mocks do
