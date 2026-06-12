@@ -31,8 +31,8 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
 ## review-ui (branch `agent/review-ui`)
 - [x] U0. Scaffold da página `extension/src/review/` (React + TS) + Vitest.
 - [x] U1. Ler `?rec=<id>`, carregar gravação via storage (mock) e montar `<audio>`.
-- [ ] U2. Render por turnos com `Falante N:` + timestamp (agrupamento testado).
-- [ ] U3. Contagem de falantes no topo.
+- [x] U2. Render por turnos com `Falante N:` + timestamp (agrupamento testado).
+- [x] U3. Contagem de falantes no topo.
 - [ ] U4. Renomear falante (propaga + persiste) — testado.
 - [ ] U5. Clique na fala → toca o trecho; destaque do trecho ativo (testado).
 - [ ] U6. Botão Transcrever chamando o backend + barra de progresso (SSE).
