@@ -19,7 +19,7 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
 - [ ] B6. README do servidor: como rodar (`uvicorn server.app:app`).
 
 ## extension (branch `agent/extension`)
-- [ ] E0. Scaffold Vite + @crxjs + TS + Manifest V3 + Vitest. `npm test` verde.
+- [x] E0. Scaffold Vite + @crxjs + TS + Manifest V3 + Vitest. `npm test` verde.
 - [ ] E1. Detecção de reunião do Meet por URL (função pura + teste).
 - [ ] E2. Content script confirma call ativa e detecta fim (lógica testável).
 - [ ] E3. Offscreen: capturar aba + mic e mixar (Web Audio) — funções puras de
