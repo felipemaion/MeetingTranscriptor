@@ -1,0 +1,70 @@
+# Contratos de Integração
+
+Fonte da verdade das interfaces entre os agentes. **Programe contra isto.**
+Mudanças aqui só com aprovação do orquestrador.
+
+## 1. Segmento (formato compartilhado)
+
+O mesmo shape vai do backend para a UI. Espelha o `transcrever`.
+
+```jsonc
+{
+  "id": 0,                 // índice do segmento
+  "start": 2.84,           // segundos
+  "end": 3.66,
+  "text": "boa tarde",
+  "speaker": "SPEAKER_00", // ou null se não diarizado
+  "words": [               // opcional
+    { "start": 2.84, "end": 3.14, "word": "boa", "speaker": "SPEAKER_00", "score": 0.74 }
+  ]
+}
+```
+
+Rótulo de exibição: `SPEAKER_00` → "Falante 1", `SPEAKER_01` → "Falante 2", …
+(a UI faz esse mapeamento; nomes customizados sobrescrevem).
+
+## 2. API do backend (FastAPI, `http://127.0.0.1:8765`)
+
+| Método | Rota | Corpo / Resposta |
+|--------|------|------------------|
+| POST | `/api/transcribe` | multipart: `file` (áudio), opc. `language`, `min_speakers`, `max_speakers` → `202 { "job_id": "<uuid>" }` |
+| GET | `/api/jobs/{id}` | `{ "status": "queued\|running\|done\|error", "stage": "load\|transcribe\|align\|diarize\|done", "progress": 0..1, "error": null }` |
+| GET | `/api/jobs/{id}/events` | **SSE**: eventos `{ "stage": "...", "message": "...", "progress": 0..1 }` até `done` |
+| GET | `/api/jobs/{id}/result` | `{ "duration": 2388.3, "language": "pt", "speakers": ["SPEAKER_00", ...], "segments": [<segmento>, ...] }` |
+
+- CORS: liberar `chrome-extension://*` (e `http://localhost:*` em dev).
+- Erros: `4xx/5xx` com `{ "error": "<mensagem>" }`.
+- Fila em memória, 1 job por vez (KISS).
+
+## 3. Storage da extensão (IndexedDB)
+
+- DB: `mtt`, versão 1. Store: `recordings` (keyPath `id`).
+- Registro de gravação:
+
+```jsonc
+{
+  "id": "<uuid>",
+  "title": "Reunião — 12/06 16:30",
+  "url": "https://meet.google.com/abc-defg-hij",
+  "startedAt": 1718200000000,   // epoch ms
+  "durationMs": 2388331,
+  "mimeType": "audio/webm;codecs=opus",
+  "blob": Blob                   // o áudio gravado
+}
+```
+
+- Módulo de storage expõe (usado pela review-ui):
+  - `getRecording(id): Promise<Recording>`
+  - `listRecordings(): Promise<RecordingMeta[]>` (sem o blob)
+  - `saveRecording(rec): Promise<void>`
+
+## 4. Abertura da página de revisão
+
+- A extensão abre: `chrome-extension://<id>/src/review/index.html?rec=<id>`.
+- A review-ui lê `rec` da query string e chama `getRecording(rec)`.
+
+## 5. Mapa de nomes de falantes
+
+- Persistido localmente (IndexedDB store `speaker_names` ou `chrome.storage.local`),
+  chaveado por `recordingId` → `{ "SPEAKER_00": "Felipe", ... }`.
+- Reusa o formato aceito pelo CLI (`SPEAKER_00=Felipe,...`) na exportação.

@@ -45,3 +45,6 @@ Thumbs.db
 
 # Claude Code runtime
 .claude/
+
+# Runtime do time de agentes
+team/.panes
