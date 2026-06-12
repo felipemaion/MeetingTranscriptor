@@ -20,8 +20,8 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
 
 ## extension (branch `agent/extension`)
 - [x] E0. Scaffold Vite + @crxjs + TS + Manifest V3 + Vitest. `npm test` verde.
-- [ ] E1. Detecção de reunião do Meet por URL (função pura + teste).
-- [ ] E2. Content script confirma call ativa e detecta fim (lógica testável).
+- [x] E1. Detecção de reunião do Meet por URL (função pura + teste).
+- [x] E2. Content script confirma call ativa e detecta fim (lógica testável).
 - [ ] E3. Offscreen: capturar aba + mic e mixar (Web Audio) — funções puras de
       montagem do grafo testadas; integração mínima.
 - [ ] E4. Gravar com MediaRecorder e salvar no IndexedDB (camada de storage do
