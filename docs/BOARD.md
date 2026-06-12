@@ -29,7 +29,7 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
 - [ ] E5. Abrir a página de revisão ao encerrar + indicador de gravação.
 
 ## review-ui (branch `agent/review-ui`)
-- [ ] U0. Scaffold da página `extension/src/review/` (React + TS) + Vitest.
+- [x] U0. Scaffold da página `extension/src/review/` (React + TS) + Vitest.
 - [ ] U1. Ler `?rec=<id>`, carregar gravação via storage (mock) e montar `<audio>`.
 - [ ] U2. Render por turnos com `Falante N:` + timestamp (agrupamento testado).
 - [ ] U3. Contagem de falantes no topo.
