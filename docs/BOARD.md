@@ -26,7 +26,7 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
       montagem do grafo testadas; integração mínima.
 - [x] E4. Gravar com MediaRecorder e salvar no IndexedDB (camada de storage do
       contrato, com teste).
-- [ ] E5. Abrir a página de revisão ao encerrar + indicador de gravação.
+- [x] E5. Abrir a página de revisão ao encerrar + indicador de gravação.
 
 ## review-ui (branch `agent/review-ui`)
 - [ ] U0. Scaffold da página `extension/src/review/` (React + TS) + Vitest.
