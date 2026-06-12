@@ -1,9 +1,11 @@
+import json
+import queue
 import tempfile
 from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from server.jobs import FilaJobs
 from transcrever.transcriber import OpcoesTranscricao, Transcritor
@@ -47,6 +49,39 @@ async def transcribe(
 
     job_id = fila.submeter(Path(tmp.name), opcoes_dict)
     return JSONResponse(status_code=202, content={"job_id": job_id})
+
+
+@app.get("/api/jobs/{job_id}/events")
+def get_job_events(job_id: str):
+    job = fila.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail={"error": f"Job {job_id!r} não encontrado"})
+
+    def _stream():
+        if job.status in ("done", "error"):
+            payload = {"stage": job.stage, "message": job.error or "Concluído", "progress": job.progress}
+            yield f"data: {json.dumps(payload)}\n\n"
+            return
+
+        q: queue.Queue = queue.Queue()
+
+        def hook(event: dict) -> None:
+            q.put(event)
+
+        job.add_hook(hook)
+        try:
+            while True:
+                try:
+                    event = q.get(timeout=30)
+                except queue.Empty:
+                    break
+                yield f"data: {json.dumps(event)}\n\n"
+                if event.get("stage") == "done":
+                    break
+        finally:
+            job.remove_hook(hook)
+
+    return StreamingResponse(_stream(), media_type="text/event-stream")
 
 
 @app.get("/api/jobs/{job_id}")
