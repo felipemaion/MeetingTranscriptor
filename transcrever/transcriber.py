@@ -37,6 +37,10 @@ class OpcoesTranscricao:
     falantes_min: Optional[int] = None
     falantes_max: Optional[int] = None
     hf_token: Optional[str] = None
+    # Modelo pyannote usado na diarização. Padrão fixa o 3.1 (gated, mas
+    # amplamente liberado) em vez do default novo do whisperx 3.8+
+    # (community-1), que exigiria aceitar novos termos.
+    modelo_diarizacao: str = "pyannote/speaker-diarization-3.1"
 
 
 @dataclass
@@ -183,9 +187,28 @@ class Transcritor:
                     else:
                         from whisperx.diarize import DiarizationPipeline as DiarPipe
 
+                    # O nome do parâmetro do token mudou entre versões do
+                    # whisperx: 3.1.x usa `use_auth_token`, 3.3+ usa `token`.
+                    # Descobrimos por introspecção em vez de fixar um nome.
+                    import inspect
+                    init_params = inspect.signature(DiarPipe.__init__).parameters
+                    if "token" in init_params:
+                        token_kwarg = {"token": token}
+                    else:
+                        token_kwarg = {"use_auth_token": token}
+
+                    # whisperx 3.8+ usa por padrão o modelo gated
+                    # `pyannote/speaker-diarization-community-1`. Fixamos o
+                    # modelo via opção/env (padrão: 3.1) para não obrigar o
+                    # usuário a aceitar os termos de um modelo novo a cada
+                    # atualização do whisperx. Só passamos `model_name` se a
+                    # assinatura aceitar (compatibilidade com versões antigas).
+                    if opcoes.modelo_diarizacao and "model_name" in init_params:
+                        token_kwarg["model_name"] = opcoes.modelo_diarizacao
+
                     diar_model = DiarPipe(
-                        use_auth_token=token,
                         device=opcoes.dispositivo,
+                        **token_kwarg,
                     )
                     diar_kwargs = {}
                     if opcoes.falantes_min is not None:
@@ -282,4 +305,5 @@ def opcoes_do_ambiente() -> OpcoesTranscricao:
         falantes_min=_int_opt("FALANTES_MIN"),
         falantes_max=_int_opt("FALANTES_MAX"),
         hf_token=os.getenv("HF_TOKEN") or None,
+        modelo_diarizacao=os.getenv("DIARIZE_MODEL", "pyannote/speaker-diarization-3.1"),
     )
