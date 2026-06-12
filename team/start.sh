@@ -65,6 +65,10 @@ o papel '$role' e me avise ao terminar cada tarefa."
   tmux select-layout -t "$SESSION:agents" tiled >/dev/null
 done
 
+# Rótulo fixo (nome + função) na borda de cada pane.
+orch_pane="$(tmux list-panes -t "$SESSION:agents" -F '#{pane_id} #{pane_index}' | awk '$2==0{print $1}')"
+aplicar_rotulos "$orch_pane"
+
 tmux select-pane -t "$SESSION:agents.0"
 echo
 echo "Pronto. Agentes: ${AGENTS[*]}"

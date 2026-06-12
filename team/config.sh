@@ -42,3 +42,28 @@ CLAUDE_BIN="${CLAUDE_BIN:-claude}"
 branch_de()   { echo "agent/$1"; }
 worktree_de() { echo "${WT_PREFIX}-$1"; }
 charter_de()  { echo "team/agents/$1.md"; }
+
+# Rótulo fixo (nome + função) mostrado na borda do pane de cada papel.
+label_de() {
+  case "$1" in
+    backend)      echo "🐍 BACKEND · API FastAPI (transcrever)" ;;
+    extension)    echo "🧩 EXTENSION · captura MV3 (aba+mic)" ;;
+    review-ui)    echo "🖥 REVIEW-UI · tela de transcrição" ;;
+    orchestrator) echo "🧭 ORQUESTRADOR · integra + aprova" ;;
+    *)            echo "$1" ;;
+  esac
+}
+
+# Aplica os rótulos de borda na janela de agentes (idempotente). Recebe o id do
+# pane do orquestrador como argumento e lê papel→pane de PANES_FILE.
+aplicar_rotulos() {
+  local orch_pane="$1"
+  tmux set-window-option -t "$SESSION:agents" pane-border-status top >/dev/null
+  tmux set-window-option -t "$SESSION:agents" pane-border-format \
+    " #{?@role,#{@role},#{pane_title}} " >/dev/null
+  [[ -n "$orch_pane" ]] && tmux set -p -t "$orch_pane" @role "$(label_de orchestrator)"
+  while read -r role pane_id; do
+    [[ -n "$role" ]] || continue
+    tmux set -p -t "$pane_id" @role "$(label_de "$role")"
+  done < "$PANES_FILE"
+}
