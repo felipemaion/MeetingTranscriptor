@@ -47,3 +47,16 @@ async def transcribe(
 
     job_id = fila.submeter(Path(tmp.name), opcoes_dict)
     return JSONResponse(status_code=202, content={"job_id": job_id})
+
+
+@app.get("/api/jobs/{job_id}")
+def get_job(job_id: str):
+    job = fila.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail={"error": f"Job {job_id!r} não encontrado"})
+    return {
+        "status": job.status,
+        "stage": job.stage,
+        "progress": job.progress,
+        "error": job.error,
+    }
