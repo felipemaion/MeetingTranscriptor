@@ -1,0 +1,47 @@
+# Ambiente virtual
+.venv/
+venv/
+env/
+
+# Cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Modelos baixados (são grandes!)
+models/
+*.bin
+*.pt
+
+# Saídas das transcrições
+saidas/*
+!saidas/.gitkeep
+
+# Áudios de teste
+exemplos/*
+!exemplos/.gitkeep
+*.m4a
+*.mp3
+*.wav
+*.mp4
+*.flac
+*.ogg
+
+# Variáveis de ambiente
+.env
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+
+# Claude Code runtime
+.claude/

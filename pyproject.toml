@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "whisper-transcriber"
+version = "0.1.0"
+description = "Transcrição local de reuniões (m4a/mp3/wav) em pt-br usando faster-whisper."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Maion", email = "felipe.maion@gmail.com" }]
+license = { text = "MIT" }
+keywords = ["whisper", "transcricao", "pt-br", "faster-whisper", "reuniao", "stt"]
+
+dependencies = [
+    "faster-whisper>=1.0.3",
+    "typer>=0.12.3",
+    "rich>=13.7.1",
+    "ffmpeg-python>=0.2.0",
+    "python-dotenv>=1.0.1",
+]
+
+[project.scripts]
+transcrever = "transcrever.cli:main_entry"
+
+[tool.setuptools]
+packages = ["transcrever"]
