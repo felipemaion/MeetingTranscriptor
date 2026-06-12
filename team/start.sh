@@ -69,6 +69,11 @@ done
 orch_pane="$(tmux list-panes -t "$SESSION:agents" -F '#{pane_id} #{pane_index}' | awk '$2==0{print $1}')"
 aplicar_rotulos "$orch_pane"
 
+# Piloto automático de autorização: janela própria, persistente com a sessão.
+# Roda como processo do tmux (não morre com o ciclo de vida do orquestrador).
+tmux new-window -t "$SESSION" -n autopilot -c "$REPO_DIR" "$HERE/autopilot.sh"
+tmux set-window-option -t "$SESSION:autopilot" remain-on-exit on >/dev/null
+
 tmux select-pane -t "$SESSION:agents.0"
 echo
 echo "Pronto. Agentes: ${AGENTS[*]}"
