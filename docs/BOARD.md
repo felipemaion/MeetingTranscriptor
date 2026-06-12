@@ -34,7 +34,7 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
 - [x] U2. Render por turnos com `Falante N:` + timestamp (agrupamento testado).
 - [x] U3. Contagem de falantes no topo.
 - [x] U4. Renomear falante (propaga + persiste) — testado.
-- [ ] U5. Clique na fala → toca o trecho; destaque do trecho ativo (testado).
+- [x] U5. Clique na fala → toca o trecho; destaque do trecho ativo (testado).
 - [ ] U6. Botão Transcrever chamando o backend + barra de progresso (SSE).
 - [ ] U7. Exportar txt/srt/json.
 
