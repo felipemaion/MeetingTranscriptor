@@ -95,3 +95,31 @@ def get_job(job_id: str):
         "progress": job.progress,
         "error": job.error,
     }
+
+
+@app.get("/api/jobs/{job_id}/result")
+def get_job_result(job_id: str):
+    job = fila.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail={"error": f"Job {job_id!r} não encontrado"})
+    if job.status != "done" or job.resultado is None:
+        raise HTTPException(status_code=409, detail={"error": "Job ainda não concluído"})
+
+    res = job.resultado
+    segmentos = [
+        {
+            "id": i,
+            "start": seg["start"],
+            "end": seg["end"],
+            "text": seg["text"],
+            "speaker": seg.get("speaker"),
+            **({"words": seg["words"]} if seg.get("words") else {}),
+        }
+        for i, seg in enumerate(res.segmentos)
+    ]
+    return {
+        "duration": res.duracao_audio,
+        "language": res.idioma_detectado,
+        "speakers": res.falantes_detectados,
+        "segments": segmentos,
+    }
