@@ -5,12 +5,20 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from server.jobs import FilaJobs
 from transcrever.transcriber import OpcoesTranscricao, Transcritor
 
 app = FastAPI(title="MeetingTranscriptor API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origin_regex=r"(chrome-extension://.*|http://localhost(:\d+)?)",
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 def _criar_transcritor(opcoes_dict: dict) -> Transcritor:
