@@ -16,7 +16,7 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
       `Transcritor` (teste com hook fake).
 - [x] B4. `GET /api/jobs/{id}/result` devolvendo segmentos no shape do contrato.
 - [x] B5. CORS para `chrome-extension://*` + tratamento de erro padronizado.
-- [ ] B6. README do servidor: como rodar (`uvicorn server.app:app`).
+- [x] B6. README do servidor: como rodar (`uvicorn server.app:app`).
 
 ## extension (branch `agent/extension`)
 - [ ] E0. Scaffold Vite + @crxjs + TS + Manifest V3 + Vitest. `npm test` verde.
