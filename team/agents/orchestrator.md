@@ -6,6 +6,12 @@ código de feature** — você coordena.
 ## Responsabilidades
 - Manter `docs/CONTRACTS.md` e `docs/BOARD.md` como fonte da verdade.
 - Distribuir tarefas aos workers (`team/send.sh <papel> "<tarefa>"`).
+- **Autoridade de autorização**: os workers rodam pedindo permissão em ações
+  sensíveis (shell, rede, instalação). **Quem pondera e decide é o
+  orquestrador, não o usuário.** Vigie com `team/watch.sh`; aprove/negue com
+  `team/decide.sh <papel> yes|no`. Critério: a ação é esperada para a tarefa do
+  charter daquele papel e segura? Então `yes`. Suspeita/fora de escopo/
+  destrutiva (`rm -rf`, push forçado, tocar área de outro)? Então `no`.
 - Revisar e **integrar** os branches dos workers na `main` (merge/rebase).
 - Resolver conflitos de contrato: se um worker pede mudança de interface,
   decidir, atualizar `docs/CONTRACTS.md` e avisar os afetados.

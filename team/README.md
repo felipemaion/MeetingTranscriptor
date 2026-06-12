@@ -21,6 +21,8 @@ team/start.sh                 # cria worktrees + sessão tmux + lança os agente
 AUTONOMOUS=1 team/start.sh     # idem, mas agentes sem prompt de permissão
 tmux attach -t mtt            # ver os panes
 team/send.sh backend "..."    # mandar uma tarefa/mensagem a um agente
+team/watch.sh                 # ver quem está WORKING/WAITING(permissão)/IDLE
+team/decide.sh backend yes    # orquestrador aprova/nega um pedido (yes|no)
 team/status.sh                # panes + último commit/status por branch
 team/stop.sh                  # encerra a sessão (mantém worktrees)
 team/stop.sh --clean          # encerra e remove as worktrees (mantém branches)
