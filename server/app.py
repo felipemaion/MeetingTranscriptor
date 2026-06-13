@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from server.jobs import FilaJobs
-from transcrever.transcriber import OpcoesTranscricao, Transcritor
+from transcrever.transcriber import OpcoesTranscricao, ResultadoTranscricao, Transcritor
 
 app = FastAPI(title="MeetingTranscriptor API")
 
@@ -27,6 +27,12 @@ def _criar_transcritor(opcoes_dict: dict) -> Transcritor:
 
 
 fila = FilaJobs(_criar_transcritor)
+
+
+def transcrever_chunk(caminho_audio: Path) -> ResultadoTranscricao:
+    """Transcrição rápida de um trecho: sem alinhamento nem diarização."""
+    opcoes = OpcoesTranscricao(diarizar=False)
+    return Transcritor(opcoes).transcrever(caminho_audio)
 
 
 @app.get("/health")
@@ -103,6 +109,30 @@ def get_job(job_id: str):
         "progress": job.progress,
         "error": job.error,
     }
+
+
+@app.post("/api/stream/chunk")
+async def stream_chunk(
+    file: UploadFile = File(...),
+    stream_id: str = Form(...),
+    seq: int = Form(...),
+):
+    conteudo = await file.read()
+    sufixo = Path(file.filename or "chunk.webm").suffix or ".webm"
+    tmp = tempfile.NamedTemporaryFile(delete=False, suffix=sufixo)
+    tmp.write(conteudo)
+    tmp.flush()
+
+    try:
+        resultado = transcrever_chunk(Path(tmp.name))
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail={"error": str(exc)})
+
+    segmentos = [
+        {"start": seg["start"], "end": seg["end"], "text": seg["text"]}
+        for seg in resultado.segmentos
+    ]
+    return {"stream_id": stream_id, "seq": seq, "text": resultado.texto, "segments": segmentos}
 
 
 @app.get("/api/jobs/{job_id}/result")

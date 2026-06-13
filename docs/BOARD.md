@@ -47,7 +47,7 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
 # Fase 4 — Preview ao vivo (ver CONTRACTS.md §6)
 
 ## backend (branch `agent/backend`)
-- [ ] B7. `POST /api/stream/chunk`: transcreve o trecho com faster-whisper SEM
+- [x] B7. `POST /api/stream/chunk`: transcreve o trecho com faster-whisper SEM
       diarização e devolve `{text, segments}` (start/end do trecho). Teste com
       `Transcritor`/modelo mockado. Estado de stream em memória.
 
