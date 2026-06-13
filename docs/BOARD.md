@@ -75,7 +75,7 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
       "só aba" como fallback.
 
 ## review-ui (branch `agent/review-ui`)
-- [ ] U9. Polimento de UX: estados de carregando/erro/vazio e acessibilidade
+- [x] U9. Polimento de UX: estados de carregando/erro/vazio e acessibilidade
       básica (testes dos estados).
 
 ## Fase 6 (opcional) — enrollment de voz
