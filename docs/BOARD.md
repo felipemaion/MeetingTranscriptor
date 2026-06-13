@@ -68,10 +68,10 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
 # Fase 5 — Teams/Zoom + polimento
 
 ## extension (branch `agent/extension`)
-- [ ] E8. Detecção de Teams (`teams.microsoft.com` / `teams.live.com`) por URL +
+- [x] E8. Detecção de Teams (`teams.microsoft.com` / `teams.live.com`) por URL +
       DOM (função pura testada).
-- [ ] E9. Detecção de Zoom web (`*.zoom.us/wc/...`) por URL + DOM (testada).
-- [ ] E10. Mitigar eco aba+mic (ganhos/AEC) — função de montagem testada; opção
+- [x] E9. Detecção de Zoom web (`*.zoom.us/wc/...`) por URL + DOM (testada).
+- [x] E10. Mitigar eco aba+mic (ganhos/AEC) — função de montagem testada; opção
       "só aba" como fallback.
 
 ## review-ui (branch `agent/review-ui`)
