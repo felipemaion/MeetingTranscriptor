@@ -7,16 +7,16 @@ Tarefas pequenas e atômicas de propósito.
 Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
 
 ## backend (branch `agent/backend`)
-- [ ] B0. Scaffold do servidor: `server/app.py` (FastAPI), `requirements-server.txt`,
+- [x] B0. Scaffold do servidor: `server/app.py` (FastAPI), `requirements-server.txt`,
       `tests/server/` com pytest. Endpoint `GET /health` + teste.
-- [ ] B1. `POST /api/transcribe` aceita upload e cria job em memória (teste com
+- [x] B1. `POST /api/transcribe` aceita upload e cria job em memória (teste com
       `Transcritor` mockado). Retorna `job_id`.
-- [ ] B2. `GET /api/jobs/{id}` com status/stage/progress (teste).
-- [ ] B3. `GET /api/jobs/{id}/events` (SSE) ligando o `progress_hook` do
+- [x] B2. `GET /api/jobs/{id}` com status/stage/progress (teste).
+- [x] B3. `GET /api/jobs/{id}/events` (SSE) ligando o `progress_hook` do
       `Transcritor` (teste com hook fake).
-- [ ] B4. `GET /api/jobs/{id}/result` devolvendo segmentos no shape do contrato.
-- [ ] B5. CORS para `chrome-extension://*` + tratamento de erro padronizado.
-- [ ] B6. README do servidor: como rodar (`uvicorn server.app:app`).
+- [x] B4. `GET /api/jobs/{id}/result` devolvendo segmentos no shape do contrato.
+- [x] B5. CORS para `chrome-extension://*` + tratamento de erro padronizado.
+- [x] B6. README do servidor: como rodar (`uvicorn server.app:app`).
 
 ## extension (branch `agent/extension`)
 - [ ] E0. Scaffold Vite + @crxjs + TS + Manifest V3 + Vitest. `npm test` verde.
