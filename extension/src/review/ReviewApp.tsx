@@ -36,9 +36,21 @@ export default function ReviewApp() {
 
   const { activeSeg, seekTo, onTimeUpdate } = useAudioSync(audioRef.current, displaySegments)
 
-  if (recLoading) return <main className="review-app"><p>Carregando…</p></main>
-  if (recError) return <main className="review-app"><p>Erro: {recError}</p></main>
-  if (!recording) return <main className="review-app"><p>Gravação não encontrada.</p></main>
+  if (recLoading) return (
+    <main className="review-app" aria-busy="true">
+      <p role="status">Carregando…</p>
+    </main>
+  )
+  if (recError) return (
+    <main className="review-app">
+      <p role="alert">Erro: {recError}</p>
+    </main>
+  )
+  if (!recording) return (
+    <main className="review-app">
+      <p role="alert">Gravação não encontrada.</p>
+    </main>
+  )
 
   const uniqueSpeakers = [...new Set(speakers)]
   const hasContent = mode !== 'idle'
@@ -53,6 +65,7 @@ export default function ReviewApp() {
           controls
           src={audioUrl}
           data-testid="audio-player"
+          aria-label={`Áudio: ${recording.title}`}
           onTimeUpdate={onTimeUpdate}
         />
       )}
@@ -62,13 +75,13 @@ export default function ReviewApp() {
       )}
 
       {status === 'running' && (
-        <div className="progress">
+        <div className="progress" aria-live="polite">
           <span>{stage ?? 'processando'}</span>
-          <progress value={progress} max={1} />
+          <progress value={progress} max={1} aria-label="Progresso da transcrição" />
         </div>
       )}
 
-      {txError && <p className="error">{txError}</p>}
+      {txError && <p role="alert" className="error">{txError}</p>}
 
       <PreviewBanner mode={mode} />
 
