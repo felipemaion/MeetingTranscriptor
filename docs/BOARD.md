@@ -52,10 +52,10 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
       `Transcritor`/modelo mockado. Estado de stream em memória.
 
 ## extension (branch `agent/extension`)
-- [ ] E6. Durante a gravação, fatiar o áudio em trechos de ~25 s e enviar a
+- [x] E6. Durante a gravação, fatiar o áudio em trechos de ~25 s e enviar a
       `/api/stream/chunk` acumulando o offset; expor os trechos recebidos
       (função pura de fatiamento/offset testada).
-- [ ] E7. Encerrar: ao fim da reunião, disparar `/api/transcribe` da gravação
+- [x] E7. Encerrar: ao fim da reunião, disparar `/api/transcribe` da gravação
       completa (passe final) e sinalizar a review-ui.
 
 ## review-ui (branch `agent/review-ui`)
