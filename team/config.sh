@@ -38,6 +38,20 @@ fi
 # Caminho do binário claude (ajuste se necessário).
 CLAUDE_BIN="${CLAUDE_BIN:-claude}"
 
+# Atraso (s) entre digitar o texto e enviar o Enter. Necessário: enviar texto e
+# Enter colados faz a TUI do claude (e às vezes o shell) perder o Enter, deixando
+# a mensagem presa no campo. Ajustável por ambiente.
+SUBMIT_DELAY="${SUBMIT_DELAY:-0.5}"
+
+# Envia uma mensagem a um pane DE FORMA CONFIÁVEL: digita o texto literal
+# (-l, sem interpretar especiais), espera, e só então confirma com Enter.
+# É o único caminho para falar com um agente/console — use sempre este.
+tmux_submit() {  # $1 = pane id/alvo   $2 = texto
+  tmux send-keys -t "$1" -l -- "$2"
+  sleep "$SUBMIT_DELAY"
+  tmux send-keys -t "$1" Enter
+}
+
 # Helpers derivados (puros — sem efeito colateral).
 branch_de()   { echo "agent/$1"; }
 worktree_de() { echo "${WT_PREFIX}-$1"; }

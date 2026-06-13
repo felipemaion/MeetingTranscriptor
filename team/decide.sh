@@ -17,9 +17,9 @@ pane_id="$(awk -v r="$role" '$1==r{print $2}' "$PANES_FILE")"
 [[ -n "$pane_id" ]] || { echo "Papel '$role' não encontrado."; exit 1; }
 
 case "$action" in
-  yes) tmux send-keys -t "$pane_id" "1"; tmux send-keys -t "$pane_id" Enter ;;
+  yes) tmux_submit "$pane_id" "1" ;;
   no)  tmux send-keys -t "$pane_id" Escape ;;
-  key) tmux send-keys -t "$pane_id" "${3:?teclas faltando}" ;;
+  key) tmux_submit "$pane_id" "${3:?teclas faltando}" ;;
   *)   echo "Ação inválida: $action (use yes|no|key)"; exit 1 ;;
 esac
 echo "→ '$role' (pane $pane_id): $action"

@@ -36,10 +36,15 @@ classificar() {  # $1 = texto do comando
   echo review
 }
 
-registrar() {  # $1 = linha — grava no log (acompanhe com: tail -f team/autopilot.log)
-  echo "$1" >> "$LOG"
+registrar() {  # $1 = linha — mostra na janela 'autopilot' E grava no log
+  echo "$1" | tee -a "$LOG"
 }
 
+echo "════════════════════════════════════════════════════════════"
+echo "  AUTOPILOT — autorização automática dos agentes"
+echo "  ALLOW = dev seguro · DENY = perigoso · REVIEW = orquestrador"
+echo "  Política: ALLOW_RE/DENY_RE no topo de team/autopilot.sh"
+echo "════════════════════════════════════════════════════════════"
 registrar "[autopilot] iniciado $(date '+%H:%M:%S') — intervalo ${INTERVAL}s"
 
 # Dedupe de REVIEW por arquivo temporário (bash 3.2 não tem array associativo).
@@ -63,13 +68,13 @@ while tmux has-session -t "$SESSION" 2>/dev/null; do
     case "$verdict" in
       allow)
         if [[ $has_opt2 -eq 1 ]]; then key=2; else key=1; fi
-        tmux send-keys -t "$pane_id" "$key"; tmux send-keys -t "$pane_id" Enter
+        tmux_submit "$pane_id" "$key"
         registrar "[autopilot] $(date '+%H:%M:%S') ALLOW  $role → $short"
         sleep 3 ;;
       deny)
-        # Opção 3 = No (ou Esc). Envia 3 e Enter; se não houver, Esc.
+        # Opção 3 = No (ou Esc). Envia 3; se não houver, Esc.
         if grep -qE "3\. *No|3\. *Não" <<<"$dump"; then
-          tmux send-keys -t "$pane_id" "3"; tmux send-keys -t "$pane_id" Enter
+          tmux_submit "$pane_id" "3"
         else
           tmux send-keys -t "$pane_id" Escape
         fi

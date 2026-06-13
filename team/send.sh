@@ -15,7 +15,6 @@ role="${1:-}"; msg="${2:-}"
 pane_id="$(awk -v r="$role" '$1==r{print $2}' "$PANES_FILE")"
 [[ -n "$pane_id" ]] || { echo "Papel '$role' não encontrado. Papéis: ${AGENTS[*]}"; exit 1; }
 
-# Digita a mensagem e envia (Enter separado garante o submit no prompt do claude).
-tmux send-keys -t "$pane_id" "$msg"
-tmux send-keys -t "$pane_id" Enter
+# Envio confiável: texto literal, pausa, Enter (ver tmux_submit em config.sh).
+tmux_submit "$pane_id" "$msg"
 echo "→ enviado para '$role' (pane $pane_id)"
