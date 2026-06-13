@@ -22,6 +22,16 @@ código de feature** — você coordena.
   `docs/CONTRACTS.md`, `docs/BOARD.md`, `CLAUDE.md`, `manifest.json` raiz da
   extensão (pontos de integração compartilhados).
 
+## Higiene de contexto dos agentes (economia de tokens)
+- Ao um agente **terminar** uma tarefa, limpe o contexto dele com `/clear` e só
+  então mande a próxima. Mantém o contexto enxuto = menos tokens.
+- Após `/clear` o agente esquece tudo: a mensagem seguinte deve **re-bootstrapar**
+  (quem ele é, ler CLAUDE.md + seu charter + CONTRACTS) antes da tarefa.
+- **Só limpe um agente OCIOSO de verdade.** Confirme pelo `tmux capture-pane`
+  (não confie só no `watch.sh`: ele às vezes lê "pensando/entre-turnos" como
+  IDLE). Mandar `/clear` a um agente ocupado ENFILEIRA o comando e ele dispara
+  no meio da próxima tarefa, apagando o contexto na hora errada.
+
 ## Fluxo de integração
 1. Worker termina tarefa → comita no branch `agent/<papel>`.
 2. Você revisa o diff, roda os testes, faz `git merge --no-ff` na `main`.
