@@ -59,7 +59,7 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
       completa (passe final) e sinalizar a review-ui.
 
 ## review-ui (branch `agent/review-ui`)
-- [ ] U8. Exibir o preview ao vivo (texto provisório, sem falante) e **substituir**
+- [x] U8. Exibir o preview ao vivo (texto provisório, sem falante) e **substituir**
       pelo transcript final diarizado quando chegar. Testar a reconciliação
       preview→final.
 

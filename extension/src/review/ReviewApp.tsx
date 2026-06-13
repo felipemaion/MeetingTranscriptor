@@ -1,8 +1,10 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useRecording } from './useRecording'
 import { useAudioSync } from './useAudioSync'
 import { useSpeakerNames } from './useSpeakerNames'
 import { useTranscribe } from './useTranscribe'
+import { useTranscriptState } from './useTranscriptState'
+import PreviewBanner from './PreviewBanner'
 import SpeakerCount from './SpeakerCount'
 import SpeakerRenamer from './SpeakerRenamer'
 import TranscriptView from './TranscriptView'
@@ -25,15 +27,21 @@ export default function ReviewApp() {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const { names, rename } = useSpeakerNames(recId)
   const { status, progress, stage, result, error: txError, transcribe } = useTranscribe()
-  const segments = result?.segments ?? []
-  const speakers = result?.speakers ?? []
-  const { activeSeg, seekTo, onTimeUpdate } = useAudioSync(audioRef.current, segments)
+  const { mode, displaySegments, speakers, addChunk, setFinal } = useTranscriptState()
+
+  // Quando o passe final chega, promove o preview para o transcript diarizado
+  useEffect(() => {
+    if (result && mode !== 'final') setFinal(result)
+  }, [result, mode, setFinal])
+
+  const { activeSeg, seekTo, onTimeUpdate } = useAudioSync(audioRef.current, displaySegments)
 
   if (recLoading) return <main className="review-app"><p>Carregando…</p></main>
   if (recError) return <main className="review-app"><p>Erro: {recError}</p></main>
   if (!recording) return <main className="review-app"><p>Gravação não encontrada.</p></main>
 
   const uniqueSpeakers = [...new Set(speakers)]
+  const hasContent = mode !== 'idle'
 
   return (
     <main className="review-app">
@@ -49,7 +57,7 @@ export default function ReviewApp() {
         />
       )}
 
-      {status === 'idle' && (
+      {status === 'idle' && mode === 'idle' && (
         <button onClick={() => transcribe(recording.blob)}>Transcrever</button>
       )}
 
@@ -62,41 +70,51 @@ export default function ReviewApp() {
 
       {txError && <p className="error">{txError}</p>}
 
-      {status === 'done' && result && (
-        <>
-          <SpeakerCount speakers={uniqueSpeakers} />
+      <PreviewBanner mode={mode} />
 
-          <section className="speaker-map">
-            {uniqueSpeakers.map((sid) => (
-              <SpeakerRenamer
-                key={sid}
-                speakerId={sid}
-                currentName={names[sid] ?? `Falante ${parseInt(sid.replace('SPEAKER_', ''), 10) + 1}`}
-                onRename={rename}
-              />
-            ))}
-          </section>
+      {hasContent && (
+        <>
+          {mode === 'final' && uniqueSpeakers.length > 0 && (
+            <>
+              <SpeakerCount speakers={uniqueSpeakers} />
+              <section className="speaker-map">
+                {uniqueSpeakers.map((sid) => (
+                  <SpeakerRenamer
+                    key={sid}
+                    speakerId={sid}
+                    currentName={names[sid] ?? `Falante ${parseInt(sid.replace('SPEAKER_', ''), 10) + 1}`}
+                    onRename={rename}
+                  />
+                ))}
+              </section>
+            </>
+          )}
 
           <TranscriptView
-            segments={segments}
+            segments={displaySegments}
             speakerNames={names}
             activeSeg={activeSeg}
             onSegClick={seekTo}
           />
 
-          <div className="export-buttons">
-            <button onClick={() => downloadFile(exportTxt(segments, names), 'transcricao.txt', 'text/plain')}>
-              Exportar TXT
-            </button>
-            <button onClick={() => downloadFile(exportSrt(segments, names), 'transcricao.srt', 'text/plain')}>
-              Exportar SRT
-            </button>
-            <button onClick={() => downloadFile(exportJson(segments, names), 'transcricao.json', 'application/json')}>
-              Exportar JSON
-            </button>
-          </div>
+          {mode === 'final' && (
+            <div className="export-buttons">
+              <button onClick={() => downloadFile(exportTxt(displaySegments, names), 'transcricao.txt', 'text/plain')}>
+                Exportar TXT
+              </button>
+              <button onClick={() => downloadFile(exportSrt(displaySegments, names), 'transcricao.srt', 'text/plain')}>
+                Exportar SRT
+              </button>
+              <button onClick={() => downloadFile(exportJson(displaySegments, names), 'transcricao.json', 'application/json')}>
+                Exportar JSON
+              </button>
+            </div>
+          )}
         </>
       )}
+
+      {/* Expor addChunk para uso pela extensão via window (integração E6/E7) */}
+      {void ((window as Window & { __mttAddChunk?: typeof addChunk }).__mttAddChunk = addChunk)}
     </main>
   )
 }
