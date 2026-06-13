@@ -68,3 +68,20 @@ Rótulo de exibição: `SPEAKER_00` → "Falante 1", `SPEAKER_01` → "Falante 2
 - Persistido localmente (IndexedDB store `speaker_names` ou `chrome.storage.local`),
   chaveado por `recordingId` → `{ "SPEAKER_00": "Felipe", ... }`.
 - Reusa o formato aceito pelo CLI (`SPEAKER_00=Felipe,...`) na exportação.
+
+## 6. Preview ao vivo (Fase 4)
+
+Texto provisório durante a reunião, **sem diarização** (rótulos confiáveis só no
+passe final via `/api/transcribe`). KISS: um endpoint, estado em memória.
+
+| Método | Rota | Corpo / Resposta |
+|--------|------|------------------|
+| POST | `/api/stream/chunk` | multipart: `file` (trecho de áudio webm/opus), `stream_id` (uuid), `seq` (int) → `{ "stream_id", "seq", "text": "...", "segments": [{ "start", "end", "text" }] }` |
+
+- Transcrição rápida do trecho (faster-whisper, **sem** align/diarize).
+- `start/end` são **relativos ao início da reunião** (a extensão acumula o
+  offset e soma; o backend transcreve o trecho isolado).
+- A extensão envia trechos a cada ~20–30 s enquanto grava.
+- Ao encerrar: a extensão chama `/api/transcribe` com a gravação **completa**; o
+  resultado diarizado **substitui** o preview na review-ui.
+- A review-ui mostra o preview acumulado e troca pelo final quando este chega.

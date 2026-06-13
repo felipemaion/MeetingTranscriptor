@@ -41,3 +41,42 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
 ## Dependências entre tarefas
 - U6 depende de B1–B4 (API pronta). U1–U5 podem andar antes, usando mocks do
   contrato. E5 depende de E4 e da existência da página (U0).
+
+---
+
+# Fase 4 — Preview ao vivo (ver CONTRACTS.md §6)
+
+## backend (branch `agent/backend`)
+- [ ] B7. `POST /api/stream/chunk`: transcreve o trecho com faster-whisper SEM
+      diarização e devolve `{text, segments}` (start/end do trecho). Teste com
+      `Transcritor`/modelo mockado. Estado de stream em memória.
+
+## extension (branch `agent/extension`)
+- [ ] E6. Durante a gravação, fatiar o áudio em trechos de ~25 s e enviar a
+      `/api/stream/chunk` acumulando o offset; expor os trechos recebidos
+      (função pura de fatiamento/offset testada).
+- [ ] E7. Encerrar: ao fim da reunião, disparar `/api/transcribe` da gravação
+      completa (passe final) e sinalizar a review-ui.
+
+## review-ui (branch `agent/review-ui`)
+- [ ] U8. Exibir o preview ao vivo (texto provisório, sem falante) e **substituir**
+      pelo transcript final diarizado quando chegar. Testar a reconciliação
+      preview→final.
+
+---
+
+# Fase 5 — Teams/Zoom + polimento
+
+## extension (branch `agent/extension`)
+- [ ] E8. Detecção de Teams (`teams.microsoft.com` / `teams.live.com`) por URL +
+      DOM (função pura testada).
+- [ ] E9. Detecção de Zoom web (`*.zoom.us/wc/...`) por URL + DOM (testada).
+- [ ] E10. Mitigar eco aba+mic (ganhos/AEC) — função de montagem testada; opção
+      "só aba" como fallback.
+
+## review-ui (branch `agent/review-ui`)
+- [ ] U9. Polimento de UX: estados de carregando/erro/vazio e acessibilidade
+      básica (testes dos estados).
+
+## Fase 6 (opcional) — enrollment de voz
+- [ ] adiado. Não iniciar sem aval do orquestrador.
