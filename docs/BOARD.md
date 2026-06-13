@@ -19,14 +19,14 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
 - [x] B6. README do servidor: como rodar (`uvicorn server.app:app`).
 
 ## extension (branch `agent/extension`)
-- [ ] E0. Scaffold Vite + @crxjs + TS + Manifest V3 + Vitest. `npm test` verde.
-- [ ] E1. Detecção de reunião do Meet por URL (função pura + teste).
-- [ ] E2. Content script confirma call ativa e detecta fim (lógica testável).
-- [ ] E3. Offscreen: capturar aba + mic e mixar (Web Audio) — funções puras de
+- [x] E0. Scaffold Vite + @crxjs + TS + Manifest V3 + Vitest. `npm test` verde.
+- [x] E1. Detecção de reunião do Meet por URL (função pura + teste).
+- [x] E2. Content script confirma call ativa e detecta fim (lógica testável).
+- [x] E3. Offscreen: capturar aba + mic e mixar (Web Audio) — funções puras de
       montagem do grafo testadas; integração mínima.
-- [ ] E4. Gravar com MediaRecorder e salvar no IndexedDB (camada de storage do
+- [x] E4. Gravar com MediaRecorder e salvar no IndexedDB (camada de storage do
       contrato, com teste).
-- [ ] E5. Abrir a página de revisão ao encerrar + indicador de gravação.
+- [x] E5. Abrir a página de revisão ao encerrar + indicador de gravação.
 
 ## review-ui (branch `agent/review-ui`)
 - [ ] U0. Scaffold da página `extension/src/review/` (React + TS) + Vitest.
