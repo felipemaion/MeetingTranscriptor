@@ -49,3 +49,9 @@ Thumbs.db
 # Runtime do time de agentes
 team/.panes
 team/autopilot.log
+
+# Node.js
+node_modules/
+extension/node_modules/
+dist/
+extension/dist/

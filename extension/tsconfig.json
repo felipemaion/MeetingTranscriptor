@@ -9,6 +9,11 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
+    "useDefineForClassFields": true,
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "jsx": "react-jsx",
     "types": ["chrome", "vite/client"]
   },
   "include": ["src/**/*", "tests/**/*"]
