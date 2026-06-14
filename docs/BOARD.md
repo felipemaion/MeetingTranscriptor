@@ -78,5 +78,26 @@ Legenda: `[ ]` pendente · `[~]` em andamento · `[x]` concluída.
 - [x] U9. Polimento de UX: estados de carregando/erro/vazio e acessibilidade
       básica (testes dos estados).
 
+# Fase 5b — Wiring MV3 (fazer a extensão rodar de verdade no Chrome)
+
+Lacunas encontradas ao testar o build no Chrome: a lógica existe e os testes
+(mockados) passam, mas faltam entradas de manifest/build para virar um pacote
+executável ponta a ponta.
+
+## extension (branch `agent/extension`)
+- [ ] E11. Documento offscreen: criar `offscreen.html` que hospeda
+      `src/offscreen/index.ts`; `chrome.offscreen.createDocument` deve apontar
+      para ele. Garantir que o build inclui `offscreen.html` no `dist/`.
+- [ ] E12. Página de revisão no pacote: declarar `src/review/index.html` como
+      recurso da extensão (web_accessible_resources / input do build) para que o
+      `reviewPage.ts` consiga abri-la. Confirmar que `dist/` contém o HTML da
+      review. Manter o `?rec=<id>`.
+- [ ] E13. Manifest Teams/Zoom: adicionar `teams.microsoft.com`,
+      `teams.live.com` e `*.zoom.us` em `host_permissions` e `content_scripts`,
+      ligando a detecção E8/E9 já existente.
+- [ ] E14. Verificação: `npm run build` verde e `dist/` contém
+      `offscreen.html` + a página de revisão. Teste que afirme que o manifest
+      declara essas entradas.
+
 ## Fase 6 (opcional) — enrollment de voz
 - [ ] adiado. Não iniciar sem aval do orquestrador.
