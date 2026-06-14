@@ -1,13 +1,14 @@
-import { isCallActive, hasCallEnded } from './callDetection'
+import { getCallDetectors } from './platformDetect'
 import { createIndicator, removeIndicator } from './recordingIndicator'
 
 const POLL_INTERVAL_MS = 2000
+const { isActive, hasEnded } = getCallDetectors(location.hostname)
 
 let callActive = false
 
 function poll() {
-  const active = isCallActive(document)
-  const ended = hasCallEnded(document)
+  const active = isActive(document)
+  const ended = hasEnded(document)
 
   if (!callActive && active) {
     callActive = true
