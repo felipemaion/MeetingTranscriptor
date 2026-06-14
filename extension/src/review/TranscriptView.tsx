@@ -22,18 +22,25 @@ function speakerLabel(speaker: string | null, names: SpeakerNames): string {
 
 export default function TranscriptView({ segments, speakerNames, activeSeg, onSegClick }: Props) {
   return (
-    <ol className="transcript-view">
-      {segments.map((seg) => (
-        <li
-          key={seg.id}
-          className={`turn${activeSeg === seg.id ? ' active' : ''}`}
-          onClick={() => onSegClick(seg)}
-        >
-          <span className="turn-label">{speakerLabel(seg.speaker, speakerNames)}:</span>
-          <span className="turn-time">{formatTime(seg.start)}</span>
-          <span className="turn-text">{seg.text}</span>
-        </li>
-      ))}
-    </ol>
+    <div className="transcript-view">
+      {segments.map((seg, idx) => {
+        const speakerChanged = seg.speaker !== segments[idx - 1]?.speaker
+        return (
+          <div
+            key={seg.id}
+            className={`transcript-line${activeSeg === seg.id ? ' active' : ''}`}
+            onClick={() => onSegClick(seg)}
+            tabIndex={0}
+            onKeyDown={(e) => e.key === 'Enter' && onSegClick(seg)}
+          >
+            <span className="ts">{formatTime(seg.start)}</span>
+            <span className="speaker">
+              {speakerChanged ? `${speakerLabel(seg.speaker, speakerNames)}:` : ''}
+            </span>
+            <span className="text">{seg.text}</span>
+          </div>
+        )
+      })}
+    </div>
   )
 }
