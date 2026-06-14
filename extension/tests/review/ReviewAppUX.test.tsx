@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import ReviewApp from '../../src/review/ReviewApp'
+import RecordingReview from '../../src/review/RecordingReview'
 import * as useTranscribeModule from '../../src/review/useTranscribe'
+import * as useSpeakerNamesModule from '../../src/review/useSpeakerNames'
 
 const mockUseRecording = vi.fn()
 vi.mock('../../src/review/useRecording', () => ({
@@ -34,59 +35,58 @@ const recording = {
   mimeType: 'audio/webm', blob: new Blob(['x'], { type: 'audio/webm' }),
 }
 
-describe('ReviewApp — estado carregando', () => {
+describe('RecordingReview — estado carregando', () => {
   beforeEach(() => {
     mockUseRecording.mockReturnValue({ recording: null, audioUrl: null, loading: true, error: null })
   })
 
-  it('exibe indicador com aria-busy=true no main', () => {
-    render(<ReviewApp />)
-    const main = screen.getByRole('main')
-    expect(main.getAttribute('aria-busy')).toBe('true')
+  it('exibe indicador com aria-busy=true', () => {
+    render(<RecordingReview recId="r1" />)
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
   })
 
   it('exibe elemento com role=status', () => {
-    render(<ReviewApp />)
+    render(<RecordingReview recId="r1" />)
     expect(screen.getByRole('status')).toBeDefined()
   })
 
   it('exibe texto visível "Carregando"', () => {
-    render(<ReviewApp />)
+    render(<RecordingReview recId="r1" />)
     expect(screen.getByText(/carregando/i)).toBeDefined()
   })
 })
 
-describe('ReviewApp — estado de erro de carregamento', () => {
+describe('RecordingReview — estado de erro de carregamento', () => {
   it('exibe mensagem de erro com role=alert', () => {
     mockUseRecording.mockReturnValue({ recording: null, audioUrl: null, loading: false, error: 'Falha ao ler IndexedDB' })
-    render(<ReviewApp />)
+    render(<RecordingReview recId="r1" />)
     const alert = screen.getByRole('alert')
     expect(alert.textContent).toMatch(/falha ao ler indexeddb/i)
   })
 })
 
-describe('ReviewApp — estado vazio (gravação não encontrada)', () => {
+describe('RecordingReview — estado vazio (gravação não encontrada)', () => {
   it('exibe mensagem de gravação não encontrada com role=alert', () => {
     mockUseRecording.mockReturnValue({ recording: null, audioUrl: null, loading: false, error: null })
-    render(<ReviewApp />)
+    render(<RecordingReview recId="r1" />)
     const alert = screen.getByRole('alert')
     expect(alert.textContent).toMatch(/gravação não encontrada/i)
   })
 })
 
-describe('ReviewApp — acessibilidade básica', () => {
+describe('RecordingReview — acessibilidade básica', () => {
   beforeEach(() => {
     mockUseRecording.mockReturnValue({ recording, audioUrl: 'blob:fake', loading: false, error: null })
   })
 
   it('player de áudio tem aria-label', () => {
-    render(<ReviewApp />)
+    render(<RecordingReview recId="r1" />)
     const audio = screen.getByTestId('audio-player')
     expect(audio.getAttribute('aria-label')).toBeTruthy()
   })
 
   it('botão Transcrever tem texto acessível', () => {
-    render(<ReviewApp />)
+    render(<RecordingReview recId="r1" />)
     const btn = screen.getByRole('button', { name: /transcrever/i })
     expect(btn).toBeDefined()
   })
@@ -95,7 +95,7 @@ describe('ReviewApp — acessibilidade básica', () => {
     vi.mocked(useTranscribeModule.useTranscribe).mockReturnValue({
       ...idleTranscribe, status: 'idle', error: 'Erro de rede',
     })
-    render(<ReviewApp />)
+    render(<RecordingReview recId="r1" />)
     const alert = screen.getByRole('alert')
     expect(alert.textContent).toMatch(/erro de rede/i)
   })
@@ -104,7 +104,7 @@ describe('ReviewApp — acessibilidade básica', () => {
     vi.mocked(useTranscribeModule.useTranscribe).mockReturnValue({
       ...idleTranscribe, status: 'running', progress: 0.5, stage: 'diarize',
     })
-    render(<ReviewApp />)
+    render(<RecordingReview recId="r1" />)
     const progress = document.querySelector('progress')
     expect(progress?.getAttribute('aria-label')).toBeTruthy()
   })
@@ -113,8 +113,13 @@ describe('ReviewApp — acessibilidade básica', () => {
     vi.mocked(useTranscribeModule.useTranscribe).mockReturnValue({
       ...idleTranscribe, status: 'running', progress: 0.3, stage: 'transcribe',
     })
-    render(<ReviewApp />)
+    render(<RecordingReview recId="r1" />)
     const progressDiv = document.querySelector('.progress')
     expect(progressDiv?.getAttribute('aria-live')).toBe('polite')
+  })
+
+  it('useSpeakerNames é chamado com o recId correto (U12)', () => {
+    render(<RecordingReview recId="specific-rec-id" />)
+    expect(vi.mocked(useSpeakerNamesModule.useSpeakerNames)).toHaveBeenCalledWith('specific-rec-id')
   })
 })
