@@ -85,17 +85,17 @@ Lacunas encontradas ao testar o build no Chrome: a lógica existe e os testes
 executável ponta a ponta.
 
 ## extension (branch `agent/extension`)
-- [ ] E11. Documento offscreen: criar `offscreen.html` que hospeda
+- [x] E11. Documento offscreen: criar `offscreen.html` que hospeda
       `src/offscreen/index.ts`; `chrome.offscreen.createDocument` deve apontar
       para ele. Garantir que o build inclui `offscreen.html` no `dist/`.
-- [ ] E12. Página de revisão no pacote: declarar `src/review/index.html` como
+- [x] E12. Página de revisão no pacote: declarar `src/review/index.html` como
       recurso da extensão (web_accessible_resources / input do build) para que o
       `reviewPage.ts` consiga abri-la. Confirmar que `dist/` contém o HTML da
       review. Manter o `?rec=<id>`.
-- [ ] E13. Manifest Teams/Zoom: adicionar `teams.microsoft.com`,
+- [x] E13. Manifest Teams/Zoom: adicionar `teams.microsoft.com`,
       `teams.live.com` e `*.zoom.us` em `host_permissions` e `content_scripts`,
       ligando a detecção E8/E9 já existente.
-- [ ] E14. Verificação: `npm run build` verde e `dist/` contém
+- [x] E14. Verificação: `npm run build` verde e `dist/` contém
       `offscreen.html` + a página de revisão. Teste que afirme que o manifest
       declara essas entradas.
 
