@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import TranscriptView from '../../src/review/TranscriptView'
 import type { Segment } from '../../src/review/types'
 
@@ -37,5 +37,40 @@ describe('TranscriptView', () => {
     const segs: Segment[] = [{ id: 0, start: 0, end: 1, text: 'Olá', speaker: null }]
     render(<TranscriptView segments={segs} speakerNames={{}} activeSeg={null} onSegClick={() => {}} />)
     expect(screen.getByText(/Desconhecido:/)).toBeDefined()
+  })
+
+  it('não exibe rótulo quando o mesmo falante continua', () => {
+    const segs: Segment[] = [
+      { id: 0, start: 0, end: 2, text: 'Boa tarde.', speaker: 'SPEAKER_00' },
+      { id: 1, start: 2, end: 4, text: 'Vamos começar.', speaker: 'SPEAKER_00' },
+    ]
+    render(<TranscriptView segments={segs} speakerNames={{}} activeSeg={null} onSegClick={() => {}} />)
+    // Falante 1 aparece só uma vez (primeiro segmento), o segundo não tem rótulo
+    expect(screen.getAllByText(/Falante 1:/).length).toBe(1)
+  })
+
+  it('exibe rótulo quando o falante muda', () => {
+    const segs: Segment[] = [
+      { id: 0, start: 0, end: 2, text: 'Pergunta.', speaker: 'SPEAKER_00' },
+      { id: 1, start: 2, end: 4, text: 'Resposta.', speaker: 'SPEAKER_01' },
+      { id: 2, start: 4, end: 6, text: 'Continuação.', speaker: 'SPEAKER_00' },
+    ]
+    render(<TranscriptView segments={segs} speakerNames={{}} activeSeg={null} onSegClick={() => {}} />)
+    expect(screen.getAllByText(/Falante 1:/).length).toBe(2)
+    expect(screen.getAllByText(/Falante 2:/).length).toBe(1)
+  })
+
+  it('aplica classe "active" no segmento ativo', () => {
+    render(<TranscriptView segments={segments} speakerNames={{}} activeSeg={1} onSegClick={() => {}} />)
+    const lines = document.querySelectorAll('.transcript-line.active')
+    expect(lines.length).toBe(1)
+  })
+
+  it('chama onSegClick ao clicar numa linha', () => {
+    const onClick = vi.fn()
+    render(<TranscriptView segments={segments} speakerNames={{}} activeSeg={null} onSegClick={onClick} />)
+    const line = document.querySelector('.transcript-line')!
+    line.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(onClick).toHaveBeenCalledWith(segments[0])
   })
 })
