@@ -102,16 +102,16 @@ executável ponta a ponta.
 # Fase 5c — Redesign da review (aprovado pelo usuário)
 
 ## review-ui (branch `agent/review-ui`)
-- [ ] U10. Transcrição densa estilo roteiro no app real: mostrar TODA a
+- [x] U10. Transcrição densa estilo roteiro no app real: mostrar TODA a
       transcrição; rótulo `Falante N:` só quando o falante MUDA (em destaque), o
       resto flui como texto normal; timestamp discreto à esquerda; cada linha
       continua clicável (toca o trecho + destaca a ativa via useAudioSync).
       Estilo num CSS real (ex.: `src/review/review.css` importado pelo main).
       Atualizar/!ajustar testes do TranscriptView.
-- [ ] U11. Navegação entre reuniões: componente de lista (sidebar) lendo
+- [x] U11. Navegação entre reuniões: componente de lista (sidebar) lendo
       `listRecordings()` do storage (id, título, data, duração); selecionar abre
       a transcrição daquela gravação. Testes.
-- [ ] U12. Renomear falante deve PERSISTIR (o `useSpeakerNames` já grava no
+- [x] U12. Renomear falante deve PERSISTIR (o `useSpeakerNames` já grava no
       localStorage por reunião) — garantir que segue persistindo no layout novo
       e ao alternar de reunião. Teste cobrindo o fluxo novo.
 
