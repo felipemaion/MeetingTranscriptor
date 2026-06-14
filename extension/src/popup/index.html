@@ -4,9 +4,31 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MeetingTranscriptor</title>
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; width: 240px; }
+      #app { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+      h1 { font-size: 14px; margin: 0; color: #1a1a1a; }
+      #status { font-size: 12px; color: #666; }
+      button {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      #btn-record { background: #e53935; color: #fff; }
+      #btn-stop   { background: #424242; color: #fff; }
+      button:disabled { opacity: 0.5; cursor: default; }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <h1>MeetingTranscriptor</h1>
+      <div id="status">Carregando…</div>
+      <button id="btn-record" style="display:none">⏺ Gravar</button>
+      <button id="btn-stop"   style="display:none">⏹ Parar</button>
+    </div>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>
