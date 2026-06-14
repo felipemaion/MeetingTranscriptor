@@ -123,18 +123,18 @@ nunca foram ligadas. Nada captura/grava em runtime. Além disso, o `tabCapture`
 do MV3 exige GESTO do usuário (clicar na extensão).
 
 ## extension (branch `agent/extension`)
-- [ ] E15. Popup com botão **Gravar / Parar** (estado por aba). Iniciar a
+- [x] E15. Popup com botão **Gravar / Parar** (estado por aba). Iniciar a
       gravação a partir do CLIQUE (gesto do usuário) — não automático — porque
       `tabCapture` exige gesto. Mostrar estado (gravando/parado). Teste da lógica.
-- [ ] E16. Service worker: ao iniciar, chamar
+- [x] E16. Service worker: ao iniciar, chamar
       `chrome.tabCapture.getMediaStreamId({ targetTabId })` e repassar o
       `streamId` ao offscreen; coordenar start/stop e o ciclo de vida do
       offscreen. Teste com `chrome` mockado.
-- [ ] E17. **`src/offscreen/index.ts` REAL**: receber `streamId`, obter o áudio
+- [x] E17. **`src/offscreen/index.ts` REAL**: receber `streamId`, obter o áudio
       da aba via `getUserMedia` (`chromeMediaSource: 'tab'`) + o microfone,
       mixar com `buildAudioGraph`, gravar com `MediaRecorder` (webm/opus) e, ao
       parar, salvar no IndexedDB via `saveRecording` (metadados do contrato).
-- [ ] E18. Ao parar/encerrar: abrir a review com o `recId` salvo e CONFIRMAR que
+- [x] E18. Ao parar/encerrar: abrir a review com o `recId` salvo e CONFIRMAR que
       a página encontra a gravação (fim-a-fim). Documentar o fluxo no README da
       extensão.
 
