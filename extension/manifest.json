@@ -18,23 +18,23 @@
     "https://*.zoom.us/*"
   ],
   "background": {
-    "service_worker": "src/background/index.ts",
+    "service_worker": "src/background/service-worker.ts",
     "type": "module"
   },
   "content_scripts": [
     {
       "matches": ["https://meet.google.com/*"],
-      "js": ["src/content/index.ts"],
+      "js": ["src/content/content-script.ts"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://teams.microsoft.com/*", "https://teams.live.com/*"],
-      "js": ["src/content/index.ts"],
+      "js": ["src/content/content-script.ts"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://*.zoom.us/*"],
-      "js": ["src/content/index.ts"],
+      "js": ["src/content/content-script.ts"],
       "run_at": "document_idle"
     }
   ],

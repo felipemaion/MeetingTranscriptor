@@ -1,0 +1,74 @@
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: #f7f7f9;
+  color: #1f2937;
+}
+
+.layout { display: flex; min-height: 100vh; }
+
+/* ---- Sidebar de reuniões ---- */
+.sidebar {
+  width: 240px;
+  flex: 0 0 240px;
+  background: #fff;
+  border-right: 1px solid #e5e7eb;
+  padding: 14px 10px;
+}
+.sidebar-head {
+  font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+  color: #9ca3af; padding: 4px 8px 10px;
+}
+.meeting {
+  display: flex; flex-direction: column; gap: 2px;
+  width: 100%; text-align: left;
+  border: 0; background: none; cursor: pointer;
+  padding: 9px 10px; border-radius: 8px; margin-bottom: 2px;
+}
+.meeting:hover { background: #f3f4f6; }
+.meeting.sel { background: #eef0ff; }
+.m-title { font-size: 14px; font-weight: 600; color: #111827; }
+.meeting.sel .m-title { color: #4f46e5; }
+.m-meta { font-size: 12px; color: #9ca3af; }
+
+/* ---- Painel principal ---- */
+.review-app { flex: 1; max-width: 820px; padding: 24px 28px 56px; }
+h1 { font-size: 21px; margin: 0 0 12px; }
+audio { width: 100%; margin-bottom: 16px; }
+.empty { color: #9ca3af; }
+
+.meta-row {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding-bottom: 12px; margin-bottom: 8px; border-bottom: 1px solid #ececf0;
+}
+.speaker-count { font-weight: 600; color: #4f46e5; }
+.speaker-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip {
+  border: 1px solid #d8dae0; border-radius: 999px;
+  padding: 4px 10px; font-size: 13px; max-width: 130px;
+}
+
+/* ---- Transcrição densa (estilo roteiro), cada linha clicável ---- */
+.transcript { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.line {
+  display: grid;
+  grid-template-columns: 44px 1fr;   /* hora | corpo (rótulo + texto juntos) */
+  gap: 10px;
+  padding: 1.5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: 1.5;
+}
+.line.spk-change { margin-top: 9px; }       /* respiro só quando troca o falante */
+.line .time {
+  color: #c0c4cc; font-size: 11px; font-variant-numeric: tabular-nums;
+  text-align: right; padding-top: 3px;
+}
+.body { color: #1f2937; }
+.spk { font-weight: 700; color: #4f46e5; }
+.line:hover { background: #eef0ff; }
+.line.active { background: #4f46e5; }
+.line.active .body, .line.active .spk { color: #fff; }
+.line.active .time { color: #c7c9f5; }
