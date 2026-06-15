@@ -25,6 +25,11 @@ Não edite a captura nem o backend. Programe **contra os contratos**
 - **Clicar numa fala** → `audio.currentTime = seg.start; audio.play()`. Destacar
   o trecho ativo conforme o áudio avança (`timeupdate`).
 - Exportar txt/srt/json (reuse o formato do backend).
+- **Gerar ata** (`/api/summary`) e exportar copiar/.md/.html/.pdf.
+- **Persistência** (CONTRACTS §3): salvar transcrição e ata via
+  `patchRecording`; ao reabrir, hidratar o que está salvo (sem re-transcrever).
+- **Título editável** da reunião (persistido) e **baixar áudio** (.webm) do blob.
+- Biblioteca de reuniões: sidebar lendo `listRecordings()` ("Minhas Reuniões").
 
 ## Regras
 - **TDD** com Vitest + Testing Library: teste agrupamento por falante, renomear,

@@ -23,6 +23,10 @@ mudar, alinhe com o orquestrador.
 - Ao fim da reunião, abrir a página de revisão:
   `chrome-extension://<id>/src/review/index.html?rec=<id>`.
 - Indicador visível de gravação (consentimento).
+- **Auto-stop** por eventos de aba (`tabs.onRemoved`/`onUpdated`) e **badge**
+  "REC?" ao detectar reunião sem gravação.
+- **Popup**: Gravar/Parar, permitir microfone (aba dedicada) e link
+  **"Minhas Reuniões"** (`openMeetingsPage` → review sem `?rec`).
 
 ## Regras
 - **TDD** com Vitest: teste a lógica pura (detecção de URL, mixagem de config,
