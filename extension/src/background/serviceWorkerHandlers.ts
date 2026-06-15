@@ -1,8 +1,12 @@
 import { buildReviewUrl } from './reviewPage'
+import { showMeetingBadge, clearBadge } from './badgeController'
 
 const OFFSCREEN_URL = 'src/offscreen/offscreen.html'
 
-export function createHandlers(cr: typeof chrome) {
+export function createHandlers(
+  cr: typeof chrome,
+  isMeetingUrl: (url: string) => boolean = () => false,
+) {
   let currentRecordingTabId: number | null = null
 
   // Envia ao content script sem estourar se ele não estiver presente naquela
@@ -41,9 +45,39 @@ export function createHandlers(cr: typeof chrome) {
     }
   }
 
+  async function stopActiveRecording(): Promise<void> {
+    if (currentRecordingTabId != null) {
+      notifyTab(currentRecordingTabId, { type: 'STOP_INDICATOR' })
+    }
+    currentRecordingTabId = null
+    clearBadge(cr)
+    await sendToOffscreen({ type: 'STOP_CAPTURE' })
+  }
+
+  function registerTabListeners(): void {
+    cr.tabs.onRemoved.addListener(async (tabId) => {
+      if (tabId === currentRecordingTabId) {
+        await stopActiveRecording()
+      }
+    })
+    cr.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
+      if (tabId !== currentRecordingTabId) return
+      if (changeInfo.url !== undefined && !isMeetingUrl(changeInfo.url)) {
+        await stopActiveRecording()
+      }
+    })
+  }
+
   async function handleMessage(msg: Record<string, unknown>, sendResponse?: (r: unknown) => void): Promise<void> {
     if (msg.type === 'GET_STATUS') {
       sendResponse?.({ isRecording: currentRecordingTabId != null })
+      return
+    }
+
+    if (msg.type === 'CALL_STARTED') {
+      if (currentRecordingTabId == null) {
+        showMeetingBadge(cr)
+      }
       return
     }
 
@@ -51,6 +85,7 @@ export function createHandlers(cr: typeof chrome) {
       const tabId = msg.tabId as number
       const tabUrl = msg.tabUrl as string
       currentRecordingTabId = tabId
+      clearBadge(cr)
       await ensureOffscreen()
       const streamId = await cr.tabCapture.getMediaStreamId({ targetTabId: tabId })
       await sendToOffscreen({
@@ -65,11 +100,7 @@ export function createHandlers(cr: typeof chrome) {
     }
 
     if (msg.type === 'STOP_RECORDING' || msg.type === 'CALL_ENDED') {
-      if (currentRecordingTabId != null) {
-        notifyTab(currentRecordingTabId, { type: 'STOP_INDICATOR' })
-      }
-      currentRecordingTabId = null
-      await sendToOffscreen({ type: 'STOP_CAPTURE' })
+      await stopActiveRecording()
       return
     }
 
@@ -80,5 +111,5 @@ export function createHandlers(cr: typeof chrome) {
     }
   }
 
-  return { handleMessage, getIsRecording: () => currentRecordingTabId != null }
+  return { handleMessage, registerTabListeners, getIsRecording: () => currentRecordingTabId != null }
 }

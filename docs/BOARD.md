@@ -144,15 +144,15 @@ Início da gravação é manual (Chrome exige gesto para tabCapture). Mas o fim 
 detecção podem ser robustos via eventos de aba (não DOM).
 
 ## extension (branch `agent/extension`)
-- [ ] E19. Service worker observa a ABA gravada (reusar currentRecordingTabId):
+- [x] E19. Service worker observa a ABA gravada (reusar currentRecordingTabId):
       `chrome.tabs.onRemoved` → se a aba gravada fechar, parar a gravação
       (salvar + abrir review); `chrome.tabs.onUpdated` → se a aba sair de uma URL
       de reunião suportada, parar. Extrair a lógica de stop num helper reutilizável.
       TDD com `chrome` mockado (simular onRemoved/onUpdated).
-- [ ] E20. Aviso no ícone quando detecta reunião: ao receber `CALL_STARTED` de URL
+- [x] E20. Aviso no ícone quando detecta reunião: ao receber `CALL_STARTED` de URL
       suportada e SEM gravação ativa, `chrome.action.setBadgeText({text:'REC?'})`
       + title "Clique para gravar"; limpar o badge ao iniciar/parar. TDD.
-- [ ] E21. Verificação obrigatória: `npm run typecheck` + `npm run build` verdes;
+- [x] E21. Verificação obrigatória: `npm run typecheck` + `npm run build` verdes;
       conferir no dist que o SW registra os listeners de tabs. Documentar no README.
 
 ## Fase 6 (opcional) — enrollment de voz
