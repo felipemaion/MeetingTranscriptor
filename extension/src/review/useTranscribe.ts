@@ -55,12 +55,36 @@ export function useTranscribe() {
         fetchResult(id)
       }
     }
+    // SSE pode cair em jobs longos (sem ser fatal: o backend continua). Em vez
+    // de falhar, caímos para POLLING do job até concluir e buscamos o resultado.
     es.onerror = () => {
       es.close()
-      setStatus('error')
-      setError('Conexão SSE perdida')
+      pollJob(id)
     }
   }, [])
+
+  function pollJob(id: string) {
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`${API}/api/jobs/${id}`)
+        if (!res.ok) return
+        const job = await res.json()
+        setStage(job.stage ?? null)
+        setProgress(job.progress ?? 0)
+        if (job.status === 'done') {
+          clearInterval(interval)
+          setStatus('done')
+          fetchResult(id)
+        } else if (job.status === 'error') {
+          clearInterval(interval)
+          setStatus('error')
+          setError(job.error ?? 'Erro na transcrição')
+        }
+      } catch {
+        /* mantém o polling — pode ser blip momentâneo */
+      }
+    }, 2000)
+  }
 
   async function fetchResult(id: string) {
     try {

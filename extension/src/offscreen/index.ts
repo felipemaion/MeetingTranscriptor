@@ -52,6 +52,11 @@ async function startCapture(msg: {
   const ctx = new AudioContext()
   await ctx.resume().catch(() => { /* alguns contextos já iniciam ativos */ })
 
+  // Capturar o áudio da aba o DESVIA da saída — o usuário deixaria de ouvir os
+  // outros participantes. Reproduzimos a aba de volta nas caixas (só a aba; o
+  // microfone NÃO, senão o usuário ouviria a própria voz com eco).
+  ctx.createMediaStreamSource(tabStream).connect(ctx.destination)
+
   const dest = buildAudioGraph(ctx, tabStream, micStream ?? new MediaStream(), {
     micGain: 0.7,
     tabOnly: !micStream,
