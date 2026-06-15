@@ -43,6 +43,7 @@ export default function RecordingsSidebar({ selectedId, onSelect }: Props) {
 
   return (
     <nav className="sidebar" aria-label="Gravações">
+      <h1 className="sidebar-title">Minhas Reuniões</h1>
       <ul>
         {recordings.length === 0 && (
           <li><p>Nenhuma gravação.</p></li>

@@ -1,6 +1,25 @@
+/* === Tema === */
+:root {
+  --accent: #2563eb;
+  --accent-weak: #dbeafe;
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --border: #e5e7eb;
+  --text: #111827;
+  --muted: #6b7280;
+  --danger: #dc2626;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
 /* === Reset mínimo === */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: #1a1a1a; background: #fff; }
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+}
 
 /* === Shell da aplicação === */
 .review-app {
@@ -11,75 +30,107 @@ body { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color
 
 /* === Sidebar de gravações === */
 .sidebar {
-  width: 240px;
+  width: 264px;
   flex-shrink: 0;
-  border-right: 1px solid #e5e7eb;
+  border-right: 1px solid var(--border);
   overflow-y: auto;
-  padding: 8px 0;
-  background: #f9fafb;
+  padding: 8px 0 16px;
+  background: var(--surface);
 }
 
-.sidebar ul {
-  list-style: none;
+.sidebar-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  padding: 14px 16px 8px;
 }
+
+.sidebar ul { list-style: none; }
+
+.sidebar li { padding: 0 8px; }
 
 .sidebar li button {
   width: 100%;
   text-align: left;
-  padding: 10px 14px;
-  border: none;
+  padding: 10px 12px;
+  border: 1px solid transparent;
   background: transparent;
+  border-radius: 8px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  transition: background 0.1s;
+  gap: 3px;
+  transition: background 0.1s, border-color 0.1s;
 }
 
-.sidebar li button:hover { background: #f0f0f5; }
-.sidebar li.selected button { background: #dbeafe; }
+.sidebar li button:hover { background: var(--bg); }
+.sidebar li.selected button {
+  background: var(--accent-weak);
+  border-color: #bfdbfe;
+}
 
 .rec-title {
   font-weight: 600;
   font-size: 0.875rem;
-  color: #111;
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 200px;
+  max-width: 216px;
 }
 
-.rec-meta {
-  font-size: 0.72rem;
-  color: #6b7280;
-}
+.rec-meta { font-size: 0.72rem; color: var(--muted); }
 
 /* === Área de conteúdo === */
 .review-content {
   flex: 1;
   overflow-y: auto;
-  padding: 20px 24px;
+  padding: 28px 32px 48px;
 }
 
 /* === Visão da gravação === */
 .recording-view {
-  max-width: 720px;
+  max-width: 760px;
+  margin: 0 auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px 24px 28px;
 }
 
-.recording-view h2 {
-  font-size: 1.05rem;
-  font-weight: 600;
-  margin-bottom: 12px;
+/* Título editável */
+.rec-title-h { font-size: 1.15rem; font-weight: 700; margin-bottom: 14px; }
+.title-edit-btn {
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  color: var(--text);
+  cursor: text;
+  padding: 2px 4px;
+  border-radius: 6px;
+  text-align: left;
 }
-
-.recording-view audio {
+.title-edit-btn:hover { background: var(--bg); }
+.edit-hint { color: var(--muted); font-size: 0.8rem; opacity: 0; transition: opacity 0.1s; }
+.title-edit-btn:hover .edit-hint { opacity: 1; }
+.title-edit {
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.15rem;
   width: 100%;
-  margin-bottom: 10px;
+  padding: 3px 6px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  outline: none;
 }
 
-.recording-view > button {
-  margin-bottom: 10px;
-}
+.recording-view audio { width: 100%; margin-bottom: 10px; }
+
+.audio-actions { display: flex; gap: 8px; margin-bottom: 14px; }
 
 /* Progresso da transcrição */
 .progress {
@@ -90,65 +141,79 @@ body { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color
   font-size: 0.82rem;
   color: #555;
 }
-
-.progress progress {
-  flex: 1;
-  height: 5px;
-  border-radius: 3px;
-}
+.progress progress { flex: 1; height: 6px; border-radius: 3px; }
 
 /* Mapa de falantes */
 .speaker-map {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 8px 0 14px;
+  margin: 10px 0 16px;
 }
 
 /* Botões de exportação */
 .export-buttons {
   display: flex;
   gap: 8px;
-  margin-top: 18px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
   flex-wrap: wrap;
+  align-items: center;
 }
 
 /* Erro */
-.error { color: #dc2626; font-size: 0.875rem; margin: 6px 0; }
+.error { color: var(--danger); font-size: 0.875rem; margin: 6px 0; }
 
 /* Botão padrão */
 button {
-  padding: 5px 12px;
+  padding: 6px 13px;
   border: 1px solid #d1d5db;
-  border-radius: 5px;
+  border-radius: 7px;
   cursor: pointer;
   font-size: 0.875rem;
-  background: #f9fafb;
-  transition: background 0.1s;
+  background: var(--surface);
+  color: var(--text);
+  transition: background 0.1s, border-color 0.1s;
 }
-button:hover { background: #f3f4f6; }
+button:hover { background: var(--bg); border-color: #c4c9d2; }
+
+/* Ação primária (Transcrever / Gerar ata) */
+.recording-view > button,
+.export-buttons > button:last-of-type {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.recording-view > button:hover,
+.export-buttons > button:last-of-type:hover { background: #1d4ed8; border-color: #1d4ed8; }
 
 /* === Transcrição densa — estilo roteiro === */
 .transcript-view {
   font-size: 0.9rem;
   line-height: 1.55;
-  margin-top: 14px;
+  margin-top: 16px;
+  background: #fcfcfd;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 8px;
 }
 
 .transcript-line {
   display: grid;
   grid-template-columns: 42px 112px 1fr;
-  column-gap: 6px;
+  column-gap: 8px;
   padding: 3px 6px;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 5px;
   transition: background 0.1s;
   outline: none;
 }
 
-.transcript-line:hover { background: #f5f5f7; }
-.transcript-line:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }
-.transcript-line.active { background: #dbeafe; }
+.transcript-line:hover { background: #eef0f3; }
+.transcript-line:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.transcript-line.active { background: var(--accent-weak); }
 
 /* Timestamp discreto */
 .ts {
@@ -164,7 +229,7 @@ button:hover { background: #f3f4f6; }
 .speaker {
   font-weight: 700;
   font-size: 0.78rem;
-  color: #374151;
+  color: var(--accent);
   line-height: 1.6;
   white-space: nowrap;
   overflow: hidden;
@@ -172,28 +237,25 @@ button:hover { background: #f3f4f6; }
 }
 
 /* Texto da fala */
-.text {
-  color: #111827;
-}
+.text { color: var(--text); }
 
 /* === Ata da reunião === */
 .minutes-view {
   margin-top: 24px;
-  border-top: 1px solid #e5e7eb;
-  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
 }
 
-.minutes-actions {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
+.minutes-actions { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
 
 .minutes-content {
   font-size: 0.9rem;
   line-height: 1.65;
-  color: #111827;
+  color: var(--text);
+  background: #fcfcfd;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 18px;
 }
 
 .minutes-content h1 { font-size: 1.25rem; margin: 0 0 0.6em; }
@@ -203,27 +265,21 @@ button:hover { background: #f3f4f6; }
 .minutes-content ul,
 .minutes-content ol { padding-left: 1.4em; margin: 0.5em 0; }
 .minutes-content li { margin: 0.2em 0; }
-.minutes-content hr { border: none; border-top: 1px solid #e5e7eb; margin: 1em 0; }
+.minutes-content hr { border: none; border-top: 1px solid var(--border); margin: 1em 0; }
 
 /* Loading inline */
-.summary-loading {
-  font-size: 0.82rem;
-  color: #6b7280;
-  align-self: center;
-}
+.summary-loading { font-size: 0.82rem; color: var(--muted); align-self: center; }
 
 /* === Print: mostra só a ata === */
 @media print {
+  body { background: #fff; }
   .sidebar,
   .review-content > *:not(.recording-view),
   .recording-view > *:not(.minutes-view) {
     display: none !important;
   }
-  .minutes-view {
-    border-top: none;
-    padding-top: 0;
-  }
-  .minutes-actions {
-    display: none !important;
-  }
+  .recording-view { border: none; box-shadow: none; padding: 0; }
+  .minutes-view { border-top: none; padding-top: 0; }
+  .minutes-content { border: none; padding: 0; }
+  .minutes-actions { display: none !important; }
 }
