@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { showMeetingBadge, clearBadge } from '../src/background/badgeController'
+import { showMeetingBadge, clearBadge, updateMeetingBadge } from '../src/background/badgeController'
 
 function mockAction() {
   return {
@@ -41,5 +41,25 @@ describe('clearBadge', () => {
     clearBadge(cr as unknown as typeof chrome)
 
     expect(cr.action.setTitle).toHaveBeenCalledWith({ title: 'MeetingTranscriptor' })
+  })
+})
+
+describe('updateMeetingBadge (detecção por URL)', () => {
+  it('mostra REC? na aba quando é URL de reunião e não está gravando', () => {
+    const cr = mockAction()
+    updateMeetingBadge(cr as unknown as typeof chrome, 7, 'https://meet.google.com/abc-defg-hij', true, false)
+    expect(cr.action.setBadgeText).toHaveBeenCalledWith({ text: 'REC?', tabId: 7 })
+  })
+
+  it('limpa o badge da aba quando não é reunião', () => {
+    const cr = mockAction()
+    updateMeetingBadge(cr as unknown as typeof chrome, 7, 'https://google.com', false, false)
+    expect(cr.action.setBadgeText).toHaveBeenCalledWith({ text: '', tabId: 7 })
+  })
+
+  it('não mexe no badge enquanto grava', () => {
+    const cr = mockAction()
+    updateMeetingBadge(cr as unknown as typeof chrome, 7, 'https://meet.google.com/abc-defg-hij', true, true)
+    expect(cr.action.setBadgeText).not.toHaveBeenCalled()
   })
 })

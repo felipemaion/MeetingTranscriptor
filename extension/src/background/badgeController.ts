@@ -1,10 +1,26 @@
-export function showMeetingBadge(cr: typeof chrome): void {
-  cr.action.setBadgeText({ text: 'REC?' })
+// Badge do ícone. Aceita tabId opcional para badge por-aba (a detecção por URL
+// marca cada aba de reunião individualmente).
+export function showMeetingBadge(cr: typeof chrome, tabId?: number): void {
+  cr.action.setBadgeText({ text: 'REC?', ...(tabId != null ? { tabId } : {}) })
   cr.action.setBadgeBackgroundColor({ color: '#FF9800' })
-  cr.action.setTitle({ title: 'Clique para gravar' })
+  cr.action.setTitle({ title: 'Clique para gravar', ...(tabId != null ? { tabId } : {}) })
 }
 
-export function clearBadge(cr: typeof chrome): void {
-  cr.action.setBadgeText({ text: '' })
-  cr.action.setTitle({ title: 'MeetingTranscriptor' })
+export function clearBadge(cr: typeof chrome, tabId?: number): void {
+  cr.action.setBadgeText({ text: '', ...(tabId != null ? { tabId } : {}) })
+  cr.action.setTitle({ title: 'MeetingTranscriptor', ...(tabId != null ? { tabId } : {}) })
+}
+
+// Decide o badge de uma aba a partir da URL (independe de idioma/DOM).
+// Não mexe no badge enquanto grava (o popup já indica "Gravando").
+export function updateMeetingBadge(
+  cr: typeof chrome,
+  tabId: number,
+  url: string | undefined,
+  isMeeting: boolean,
+  isRecording: boolean,
+): void {
+  if (isRecording) return
+  if (url && isMeeting) showMeetingBadge(cr, tabId)
+  else clearBadge(cr, tabId)
 }
