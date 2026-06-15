@@ -10,6 +10,9 @@ export interface Recording {
   durationMs: number
   mimeType: string
   blob: Blob
+  /** Preenchidos pela review-ui após transcrever / gerar ata (ver review/storage.ts). */
+  transcript?: unknown
+  summary?: string
 }
 
 export type RecordingMeta = Omit<Recording, 'blob'>

@@ -1,3 +1,5 @@
+import type { Transcript } from './types'
+
 export interface Recording {
   id: string
   title: string
@@ -6,6 +8,10 @@ export interface Recording {
   durationMs: number
   mimeType: string
   blob: Blob
+  /** Transcrição diarizada final, persistida após o passe completo. */
+  transcript?: Transcript
+  /** Ata/resumo em Markdown, persistida após "Gerar ata". */
+  summary?: string
 }
 
 export interface RecordingMeta extends Omit<Recording, 'blob'> {}
@@ -50,5 +56,32 @@ export async function saveRecording(rec: Recording): Promise<void> {
     const req = tx.objectStore(STORE).put(rec)
     req.onsuccess = () => resolve()
     req.onerror = () => reject(req.error)
+  })
+}
+
+/**
+ * Atualiza campos de uma gravação já salva sem reescrever o blob inteiro do
+ * chamador: lê o registro atual, mescla o `patch` e regrava. Usado para
+ * persistir título editado, transcrição e ata.
+ */
+export async function patchRecording(
+  id: string,
+  patch: Partial<Omit<Recording, 'id'>>,
+): Promise<void> {
+  const db = await openDB()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    const store = tx.objectStore(STORE)
+    const getReq = store.get(id)
+    getReq.onsuccess = () => {
+      if (!getReq.result) {
+        reject(new Error(`Recording ${id} not found`))
+        return
+      }
+      const putReq = store.put({ ...getReq.result, ...patch })
+      putReq.onsuccess = () => resolve()
+      putReq.onerror = () => reject(putReq.error)
+    }
+    getReq.onerror = () => reject(getReq.error)
   })
 }

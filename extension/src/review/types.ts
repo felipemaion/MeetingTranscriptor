@@ -16,3 +16,10 @@ export interface Word {
 }
 
 export type SpeakerNames = Record<string, string>
+
+export interface Transcript {
+  duration: number
+  language: string
+  speakers: string[]
+  segments: Segment[]
+}
