@@ -172,12 +172,14 @@ biblioteca de reuniões (transcrição/ata salvas reaparecem ao voltar).
 - **Contratos** entre as partes: [`docs/CONTRACTS.md`](docs/CONTRACTS.md).
 
 ```bash
-# 1) backend
-source .venv/bin/activate
-uvicorn server.app:app --host 127.0.0.1 --port 8765 --reload
+# 1) backend — sempre disponível via launchd (sobe no login, reinicia sozinho)
+./scripts/install_backend_service.sh
+#    (ou, pontual: uvicorn server.app:app --host 127.0.0.1 --port 8765 --reload)
 # 2) extensão
 cd extension && npm install && npm run build   # carregue extension/dist/ no Chrome
 ```
+
+Para remover o serviço do backend: `./scripts/uninstall_backend_service.sh`.
 
 ## Estrutura do projeto
 

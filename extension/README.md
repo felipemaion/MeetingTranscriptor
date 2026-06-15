@@ -69,14 +69,28 @@ sessão de terminal ou assistente. O que ela usa:
 | **Transcrever** (novo) | backend local na porta 8765 | ✅ se o backend estiver rodando |
 | **Gerar ata** (novo) | backend local + `claude` CLI (Max) | ✅ se ambos disponíveis |
 
-Ou seja: fechar o editor/IDE **não afeta** a extensão. Para transcrever ou gerar
-ata, deixe o backend rodando num terminal seu:
+Ou seja: fechar o editor/IDE **não afeta** a extensão.
+
+### Backend sempre disponível (launchd, recomendado)
+
+Para o backend subir **no login** e reiniciar sozinho se cair (sem deixar
+terminal aberto):
 
 ```bash
 cd ~/Projects/whisper-transcriber
+./scripts/install_backend_service.sh     # instala o LaunchAgent (porta 8765)
+./scripts/uninstall_backend_service.sh   # remove, se um dia tirar a extensão
+```
+
+> O Chrome **não pode** instalar/remover esse serviço sozinho ao adicionar/remover
+> a extensão (extensões são sandboxed). Rode os scripts você mesmo. Logs em
+> `~/Library/Logs/MeetingTranscriptor/backend.{out,err}.log`.
+
+Alternativa pontual (sem launchd), num terminal que fica aberto:
+
+```bash
 source .venv/bin/activate
 uvicorn server.app:app --host 127.0.0.1 --port 8765
-# (deixe esse terminal aberto enquanto usar; ou rode com nohup/launchd p/ persistir)
 ```
 
 A ata usa o `claude` CLI da sua assinatura Max (sem API key), rodando localmente
