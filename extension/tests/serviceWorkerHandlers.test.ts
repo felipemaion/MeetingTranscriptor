@@ -8,12 +8,12 @@ function makeMockChrome() {
     },
     offscreen: {
       Reason: { USER_MEDIA: 'USER_MEDIA' },
-      getContexts: vi.fn().mockResolvedValue([]),
       createDocument: vi.fn().mockResolvedValue(undefined),
     },
     runtime: {
       id: 'ext-id-123',
       sendMessage: vi.fn().mockResolvedValue(undefined),
+      getContexts: vi.fn().mockResolvedValue([]),
     },
     tabs: {
       sendMessage: vi.fn(),

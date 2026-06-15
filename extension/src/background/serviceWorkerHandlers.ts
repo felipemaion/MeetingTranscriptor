@@ -6,7 +6,11 @@ export function createHandlers(cr: typeof chrome) {
   let currentRecordingTabId: number | null = null
 
   async function ensureOffscreen(): Promise<void> {
-    const contexts = await cr.offscreen.getContexts({})
+    // A API correta para listar documentos offscreen é runtime.getContexts
+    // (Chrome 116+) — NÃO existe chrome.offscreen.getContexts.
+    const contexts = await cr.runtime.getContexts({
+      contextTypes: ['OFFSCREEN_DOCUMENT'] as chrome.runtime.ContextType[],
+    })
     if (contexts.length === 0) {
       await cr.offscreen.createDocument({
         url: OFFSCREEN_URL,
