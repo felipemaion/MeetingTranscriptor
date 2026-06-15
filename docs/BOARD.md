@@ -160,7 +160,7 @@ detecção podem ser robustos via eventos de aba (não DOM).
 Botão "Gerar ata" na revisão, usando o `claude` CLI (Max do usuário, sem API key).
 
 ## backend (branch `agent/backend`)
-- [ ] B8. `POST /api/summary` (CONTRACTS §7): lê docs/PROMPT_ATA.md, substitui
+- [x] B8. `POST /api/summary` (CONTRACTS §7): lê docs/PROMPT_ATA.md, substitui
       `{{TRANSCRICAO}}`, executa `claude -p` (modelo padrão `sonnet`) passando o
       prompt por **stdin**, retorna `{markdown}`. Caminho do binário por env
       `CLAUDE_BIN` (default `claude`); timeout ~180s; erro → `{error}`. TDD com o
