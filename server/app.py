@@ -1,5 +1,7 @@
 import json
+import os
 import queue
+import subprocess
 import tempfile
 from pathlib import Path
 from typing import Optional
@@ -7,6 +9,7 @@ from typing import Optional
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, field_validator
 
 from server.jobs import FilaJobs
 from transcrever.transcriber import OpcoesTranscricao, ResultadoTranscricao, Transcritor
@@ -133,6 +136,51 @@ async def stream_chunk(
         for seg in resultado.segmentos
     ]
     return {"stream_id": stream_id, "seq": seq, "text": resultado.texto, "segments": segmentos}
+
+
+_PROMPT_ATA_DEFAULT = Path(__file__).parent.parent / "docs" / "PROMPT_ATA.md"
+
+
+class SummaryRequest(BaseModel):
+    transcript: str
+    model: str = "sonnet"
+
+    @field_validator("transcript")
+    @classmethod
+    def transcript_nao_vazio(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("transcript não pode ser vazio")
+        return v
+
+
+@app.post("/api/summary")
+def gerar_resumo(req: SummaryRequest):
+    prompt_path = Path(os.environ.get("PROMPT_ATA_PATH", str(_PROMPT_ATA_DEFAULT)))
+    try:
+        template = prompt_path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise HTTPException(status_code=500, detail={"error": f"PROMPT_ATA.md não encontrado: {prompt_path}"})
+
+    prompt = template.replace("{{TRANSCRICAO}}", req.transcript)
+    claude_bin = os.environ.get("CLAUDE_BIN", "claude")
+    cmd = [claude_bin, "-p", "--model", req.model]
+
+    try:
+        resultado = subprocess.run(
+            cmd,
+            input=prompt,
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
+    except subprocess.TimeoutExpired:
+        raise HTTPException(status_code=504, detail={"error": "Timeout ao executar o claude CLI (>180s)"})
+
+    if resultado.returncode != 0:
+        erro = resultado.stderr.strip() or f"claude CLI encerrou com código {resultado.returncode}"
+        raise HTTPException(status_code=500, detail={"error": erro})
+
+    return {"markdown": resultado.stdout}
 
 
 @app.get("/api/jobs/{job_id}/result")
