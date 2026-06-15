@@ -25,6 +25,15 @@ function init(): void {
     if (!tab?.id || !tab.url) return
     btnRecord.disabled = true
     try {
+      // Pede a permissão do microfone AQUI (o popup tem UI e pode mostrar o
+      // prompt); a permissão vale para a origem da extensão, então o documento
+      // offscreen consegue capturar o mic depois. Se negar, grava só a aba.
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ audio: true })
+        s.getTracks().forEach((t) => t.stop())
+      } catch {
+        /* sem permissão de mic → segue com áudio só da aba */
+      }
       await sendStartRecording(chrome, tab.id, tab.url)
       render(true)
     } catch (e) {

@@ -14,28 +14,47 @@ interface Session {
 
 let session: Session | null = null
 
+function getTabStream(streamId: string): Promise<MediaStream> {
+  return navigator.mediaDevices.getUserMedia({
+    audio: {
+      mandatory: {
+        chromeMediaSource: 'tab',
+        chromeMediaSourceId: streamId,
+      },
+    } as MediaStreamConstraints['audio'],
+    video: false,
+  })
+}
+
 async function startCapture(msg: {
   streamId: string
   recId: string
   tabUrl: string
   startedAt: number
 }): Promise<void> {
-  // Áudio da aba via tabCapture streamId
-  const tabStream = await navigator.mediaDevices.getUserMedia({
-    audio: {
-      mandatory: {
-        chromeMediaSource: 'tab',
-        chromeMediaSourceId: msg.streamId,
-      },
-    } as MediaStreamConstraints['audio'],
-    video: false,
-  })
+  console.log('[offscreen] startCapture', msg.recId)
 
-  // Microfone (para mixar com a aba)
-  const micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+  // Áudio da aba (essencial).
+  const tabStream = await getTabStream(msg.streamId)
+  console.log('[offscreen] áudio da aba OK')
+
+  // Microfone é OPCIONAL: no offscreen o getUserMedia do mic pode ser bloqueado
+  // (sem UI para permissão). Se falhar, gravamos só a aba em vez de abortar tudo.
+  let micStream: MediaStream | null = null
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+    console.log('[offscreen] microfone OK')
+  } catch (err) {
+    console.warn('[offscreen] microfone indisponível — gravando só a aba:', err)
+  }
 
   const ctx = new AudioContext()
-  const dest = buildAudioGraph(ctx, tabStream, micStream, { micGain: 0.7 })
+  await ctx.resume().catch(() => { /* alguns contextos já iniciam ativos */ })
+
+  const dest = buildAudioGraph(ctx, tabStream, micStream ?? new MediaStream(), {
+    micGain: 0.7,
+    tabOnly: !micStream,
+  })
 
   const recorder = new MediaRecorder(dest.stream, { mimeType: MIME_TYPE })
   const chunks: Blob[] = []
@@ -45,27 +64,39 @@ async function startCapture(msg: {
   }
 
   recorder.onstop = async () => {
-    const blob = new Blob(chunks, { type: MIME_TYPE })
-    const rec = buildRecording(msg.recId, msg.tabUrl, msg.startedAt, blob, MIME_TYPE)
-    await saveRecording(rec)
-    chrome.runtime.sendMessage({ type: 'RECORDING_SAVED', recId: msg.recId })
+    try {
+      const blob = new Blob(chunks, { type: MIME_TYPE })
+      const rec = buildRecording(msg.recId, msg.tabUrl, msg.startedAt, blob, MIME_TYPE)
+      await saveRecording(rec)
+      console.log('[offscreen] gravação salva', msg.recId, blob.size, 'bytes')
+      chrome.runtime.sendMessage({ type: 'RECORDING_SAVED', recId: msg.recId })
+    } catch (err) {
+      console.error('[offscreen] falha ao salvar:', err)
+      chrome.runtime.sendMessage({ type: 'RECORDING_ERROR', error: String(err) })
+    }
   }
 
   session = { recorder, recId: msg.recId, tabUrl: msg.tabUrl, startedAt: msg.startedAt, chunks }
-  recorder.start(5000) // chunk a cada 5 s (usado para streaming futuro)
+  recorder.start(5000) // chunk a cada 5 s
+  console.log('[offscreen] MediaRecorder iniciado')
 }
 
 function stopCapture(): void {
   if (session) {
-    session.recorder.stop()
+    session.recorder.stop() // dispara onstop (salva + avisa o SW)
     session = null
+  } else {
+    console.warn('[offscreen] STOP_CAPTURE sem sessão ativa')
   }
 }
 
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === 'START_CAPTURE') {
     startCapture(msg as { streamId: string; recId: string; tabUrl: string; startedAt: number }).catch(
-      (err) => console.error('[offscreen] startCapture failed:', err),
+      (err) => {
+        console.error('[offscreen] startCapture falhou:', err)
+        chrome.runtime.sendMessage({ type: 'RECORDING_ERROR', error: String(err) })
+      },
     )
   }
   if (msg.type === 'STOP_CAPTURE') {
