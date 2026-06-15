@@ -13,6 +13,18 @@ problema. KISS > esperteza. Se está difícil de ler, está errado.
 3. **Refatore** sem mudar comportamento (refactor).
 4. Rode a suíte antes de cada commit. Nada de commit com teste vermelho.
 
+## Verificação além do teste unitário (não dê "verde" falso)
+Testes com `chrome`/DOM **mockados** só provam que o código faz o que VOCÊ
+ACHA que a API faz — não pegam API inexistente, comportamento de runtime nem
+o build. Antes de marcar concluído, na extensão:
+- **`npm run typecheck`** (tsc) — pega API errada (ex.: `chrome.offscreen.getContexts`
+  não existe; o certo é `chrome.runtime.getContexts`). O build (vite/esbuild) NÃO
+  faz type-check.
+- **`npm run build`** — garante que o pacote gera (entradas, assets, manifest).
+- Mocks devem refletir a **API real**; não invente métodos no mock só para passar.
+- Comportamento que só existe no navegador (offscreen, tabCapture, permissões,
+  corridas de mensagem) precisa de **teste manual no Chrome** — não confie só no verde.
+
 ## Boas práticas
 - **DRY**: nenhuma lógica duplicada — extraia função/módulo na 2ª repetição.
 - **SOLID**: cada classe/módulo com uma responsabilidade; dependa de

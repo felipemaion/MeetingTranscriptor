@@ -5,6 +5,27 @@ const OFFSCREEN_URL = 'src/offscreen/offscreen.html'
 export function createHandlers(cr: typeof chrome) {
   let currentRecordingTabId: number | null = null
 
+  // Envia ao content script sem estourar se ele não estiver presente naquela
+  // aba ("Receiving end does not exist"). O indicador é cosmético e não-crítico.
+  function notifyTab(tabId: number, message: unknown): void {
+    Promise.resolve(cr.tabs.sendMessage(tabId, message)).catch(() => { /* sem content script na aba */ })
+  }
+
+  // Envia ao offscreen com retry: logo após createDocument o listener do
+  // offscreen pode não estar pronto ("Receiving end does not exist").
+  async function sendToOffscreen(message: unknown, attempts = 25, delayMs = 100): Promise<void> {
+    for (let i = 0; i < attempts; i++) {
+      try {
+        await cr.runtime.sendMessage(message)
+        return
+      } catch (err) {
+        if (!String(err).includes('Receiving end does not exist')) throw err
+        await new Promise((r) => setTimeout(r, delayMs))
+      }
+    }
+    throw new Error('offscreen não respondeu (timeout)')
+  }
+
   async function ensureOffscreen(): Promise<void> {
     // A API correta para listar documentos offscreen é runtime.getContexts
     // (Chrome 116+) — NÃO existe chrome.offscreen.getContexts.
@@ -32,23 +53,23 @@ export function createHandlers(cr: typeof chrome) {
       currentRecordingTabId = tabId
       await ensureOffscreen()
       const streamId = await cr.tabCapture.getMediaStreamId({ targetTabId: tabId })
-      await cr.runtime.sendMessage({
+      await sendToOffscreen({
         type: 'START_CAPTURE',
         streamId,
         recId: crypto.randomUUID(),
         tabUrl,
         startedAt: Date.now(),
       })
-      cr.tabs.sendMessage(tabId, { type: 'START_INDICATOR' })
+      notifyTab(tabId, { type: 'START_INDICATOR' })
       return
     }
 
     if (msg.type === 'STOP_RECORDING' || msg.type === 'CALL_ENDED') {
       if (currentRecordingTabId != null) {
-        cr.tabs.sendMessage(currentRecordingTabId, { type: 'STOP_INDICATOR' })
+        notifyTab(currentRecordingTabId, { type: 'STOP_INDICATOR' })
       }
       currentRecordingTabId = null
-      await cr.runtime.sendMessage({ type: 'STOP_CAPTURE' })
+      await sendToOffscreen({ type: 'STOP_CAPTURE' })
       return
     }
 

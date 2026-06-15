@@ -22,7 +22,7 @@ vi.mock('../../src/review/useAudioSync', () => ({
 }))
 
 const idleTranscribe = {
-  status: 'idle' as const, progress: 0, stage: null, result: null, error: null, transcribe: vi.fn(),
+  status: 'idle' as const, progress: 0, stage: null, jobId: null, result: null, error: null, transcribe: vi.fn(),
 }
 
 beforeEach(() => {
