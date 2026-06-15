@@ -14,7 +14,7 @@ const BASE_STYLE = [
 ]
 
 /** Banner pedindo o clique na extensão (fica até o usuário fechar ou gravar). */
-export function showMeetingPrompt(): void {
+export function showMeetingPrompt(onDismiss?: () => void): void {
   if (document.getElementById(PROMPT_ID)) return
 
   const el = document.createElement('div')
@@ -33,7 +33,7 @@ export function showMeetingPrompt(): void {
     'background:transparent', 'border:none', 'color:#fff', 'cursor:pointer',
     'font:600 13px system-ui', 'padding:0 2px',
   ].join(';')
-  close.addEventListener('click', removeMeetingPrompt)
+  close.addEventListener('click', () => { removeMeetingPrompt(); onDismiss?.() })
   el.appendChild(close)
 
   document.body.appendChild(el)

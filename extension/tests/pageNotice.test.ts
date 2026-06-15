@@ -20,11 +20,13 @@ describe('pageNotice', () => {
     expect(document.querySelectorAll(`#${PROMPT_ID}`).length).toBe(1)
   })
 
-  it('o botão de fechar remove o banner', () => {
-    showMeetingPrompt()
+  it('o botão de fechar remove o banner e chama onDismiss', () => {
+    const onDismiss = vi.fn()
+    showMeetingPrompt(onDismiss)
     const close = document.querySelector(`#${PROMPT_ID} button`) as HTMLButtonElement
     close.click()
     expect(document.getElementById(PROMPT_ID)).toBeNull()
+    expect(onDismiss).toHaveBeenCalled()
   })
 
   it('removeMeetingPrompt não lança se não existe', () => {
