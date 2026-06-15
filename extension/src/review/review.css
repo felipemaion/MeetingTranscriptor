@@ -175,3 +175,55 @@ button:hover { background: #f3f4f6; }
 .text {
   color: #111827;
 }
+
+/* === Ata da reunião === */
+.minutes-view {
+  margin-top: 24px;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 16px;
+}
+
+.minutes-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.minutes-content {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: #111827;
+}
+
+.minutes-content h1 { font-size: 1.25rem; margin: 0 0 0.6em; }
+.minutes-content h2 { font-size: 1.05rem; margin: 1em 0 0.4em; }
+.minutes-content h3 { font-size: 0.95rem; margin: 0.8em 0 0.3em; }
+.minutes-content p  { margin: 0.5em 0; }
+.minutes-content ul,
+.minutes-content ol { padding-left: 1.4em; margin: 0.5em 0; }
+.minutes-content li { margin: 0.2em 0; }
+.minutes-content hr { border: none; border-top: 1px solid #e5e7eb; margin: 1em 0; }
+
+/* Loading inline */
+.summary-loading {
+  font-size: 0.82rem;
+  color: #6b7280;
+  align-self: center;
+}
+
+/* === Print: mostra só a ata === */
+@media print {
+  .sidebar,
+  .review-content > *:not(.recording-view),
+  .recording-view > *:not(.minutes-view) {
+    display: none !important;
+  }
+  .minutes-view {
+    border-top: none;
+    padding-top: 0;
+  }
+  .minutes-actions {
+    display: none !important;
+  }
+}
