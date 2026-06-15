@@ -23,17 +23,12 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://meet.google.com/*"],
-      "js": ["src/content/content-script.ts"],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": ["https://teams.microsoft.com/*", "https://teams.live.com/*"],
-      "js": ["src/content/content-script.ts"],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": ["https://*.zoom.us/*"],
+      "matches": [
+        "https://meet.google.com/*",
+        "https://teams.microsoft.com/*",
+        "https://teams.live.com/*",
+        "https://*.zoom.us/*"
+      ],
       "js": ["src/content/content-script.ts"],
       "run_at": "document_idle"
     }
