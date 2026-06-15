@@ -30,10 +30,19 @@ No Chrome: `chrome://extensions` → ativar **Modo do desenvolvedor** →
 
 ## Como usar
 
-1. Abra uma reunião suportada (Meet/Teams/Zoom). O ícone mostra **REC?** quando
-   detecta uma reunião sem gravação ativa.
-2. Clique no ícone → **⏺ Gravar** (o Chrome exige um clique para capturar a aba).
+1. Abra uma reunião suportada (Meet/Teams/Zoom). Ao detectar, aparece um
+   **banner na página** ("Reunião detectada — clique no ícone para gravar") e o
+   ícone mostra **REC?**.
+2. Clique no ícone → **⏺ Gravar**. Um toast "🔴 Gravação iniciada" confirma e
+   some em alguns segundos.
 3. Durante a reunião aparece um preview ao vivo (texto provisório, sem falantes).
+
+> **Por que não inicia sozinho?** O Chrome **exige um clique do usuário** para
+> capturar o áudio da aba (`tabCapture.getMediaStreamId`) — não há como uma
+> extensão auto-iniciar a gravação da aba. Plugins que "gravam sozinhos" usam
+> outra arquitetura (bot no servidor que entra na reunião, ou app de desktop),
+> que mandam o áudio para fora da máquina. Aqui tudo é local, então a captura
+> começa no seu clique.
 4. A gravação para sozinha quando a aba é fechada ou sai da URL da reunião — ou
    clique em **⏹ Parar**. A página de **revisão** abre com a gravação.
 5. Na revisão: **Transcrever** (passe final diarizado), renomear falantes,
