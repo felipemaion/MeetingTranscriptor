@@ -12,7 +12,8 @@ export async function sendStopRecording(cr: typeof chrome): Promise<void> {
 
 export async function queryRecordingStatus(cr: typeof chrome): Promise<{ isRecording: boolean }> {
   try {
-    return await cr.runtime.sendMessage({ type: 'GET_STATUS' })
+    const res = await cr.runtime.sendMessage({ type: 'GET_STATUS' })
+    return { isRecording: !!res?.isRecording }
   } catch {
     return { isRecording: false }
   }

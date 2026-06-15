@@ -10,17 +10,25 @@ function render(recording: boolean): void {
   btnStop.style.display = recording ? 'block' : 'none'
 }
 
-async function init(): Promise<void> {
+async function activeTab(): Promise<chrome.tabs.Tab | undefined> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
-  const { isRecording } = await queryRecordingStatus(chrome)
-  render(isRecording)
+  return tab
+}
+
+function init(): void {
+  // Renderiza JÁ o estado padrão (mostra "Gravar"); o popup nunca fica preso
+  // em "Carregando…" se o service worker demorar ou não responder.
+  render(false)
 
   btnRecord.addEventListener('click', async () => {
+    const tab = await activeTab()
     if (!tab?.id || !tab.url) return
     btnRecord.disabled = true
     try {
       await sendStartRecording(chrome, tab.id, tab.url)
       render(true)
+    } catch (e) {
+      statusEl.textContent = `Erro ao iniciar: ${(e as Error).message}`
     } finally {
       btnRecord.disabled = false
     }
@@ -35,6 +43,11 @@ async function init(): Promise<void> {
       btnStop.disabled = false
     }
   })
+
+  // Sincroniza com o estado real do SW, sem bloquear a renderização inicial.
+  queryRecordingStatus(chrome)
+    .then((res) => render(!!res?.isRecording))
+    .catch(() => { /* mantém o padrão "Pronto para gravar" */ })
 }
 
-init().catch(console.error)
+init()
