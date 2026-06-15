@@ -18,6 +18,13 @@ function makeMockChrome() {
     tabs: {
       sendMessage: vi.fn(),
       create: vi.fn(),
+      onRemoved: { addListener: vi.fn() },
+      onUpdated: { addListener: vi.fn() },
+    },
+    action: {
+      setBadgeText: vi.fn(),
+      setBadgeBackgroundColor: vi.fn(),
+      setTitle: vi.fn(),
     },
   }
 }
@@ -87,5 +94,148 @@ describe('createHandlers', () => {
     handleMessage({ type: 'GET_STATUS' }, sendResponse)
 
     expect(sendResponse).toHaveBeenCalledWith({ isRecording: true })
+  })
+
+  it('START_RECORDING limpa o badge', async () => {
+    const cr = makeMockChrome()
+    const { handleMessage } = createHandlers(cr as unknown as typeof chrome)
+
+    await handleMessage({ type: 'START_RECORDING', tabId: 42, tabUrl: 'https://meet.google.com/abc' })
+
+    expect(cr.action.setBadgeText).toHaveBeenCalledWith({ text: '' })
+  })
+
+  it('STOP_RECORDING limpa o badge', async () => {
+    const cr = makeMockChrome()
+    const { handleMessage } = createHandlers(cr as unknown as typeof chrome)
+
+    await handleMessage({ type: 'START_RECORDING', tabId: 42, tabUrl: 'https://meet.google.com/abc' })
+    cr.action.setBadgeText.mockClear()
+
+    await handleMessage({ type: 'STOP_RECORDING' })
+
+    expect(cr.action.setBadgeText).toHaveBeenCalledWith({ text: '' })
+  })
+
+  it('CALL_STARTED sem gravação ativa exibe badge REC?', async () => {
+    const cr = makeMockChrome()
+    const { handleMessage } = createHandlers(cr as unknown as typeof chrome)
+
+    await handleMessage({ type: 'CALL_STARTED', url: 'https://meet.google.com/abc' })
+
+    expect(cr.action.setBadgeText).toHaveBeenCalledWith({ text: 'REC?' })
+    expect(cr.action.setTitle).toHaveBeenCalledWith({ title: 'Clique para gravar' })
+  })
+
+  it('CALL_STARTED com gravação ativa não exibe badge', async () => {
+    const cr = makeMockChrome()
+    const { handleMessage } = createHandlers(cr as unknown as typeof chrome)
+
+    await handleMessage({ type: 'START_RECORDING', tabId: 42, tabUrl: 'https://meet.google.com/abc' })
+    cr.action.setBadgeText.mockClear()
+
+    await handleMessage({ type: 'CALL_STARTED', url: 'https://meet.google.com/abc' })
+
+    expect(cr.action.setBadgeText).not.toHaveBeenCalledWith({ text: 'REC?' })
+  })
+})
+
+describe('registerTabListeners', () => {
+  function makeChromeCaptureListeners() {
+    const onRemovedListeners: Array<(tabId: number) => Promise<void>> = []
+    const onUpdatedListeners: Array<(tabId: number, changeInfo: { url?: string }) => Promise<void>> = []
+    const cr = {
+      ...makeMockChrome(),
+      tabs: {
+        sendMessage: vi.fn(),
+        create: vi.fn(),
+        onRemoved: { addListener: vi.fn((cb: (tabId: number) => Promise<void>) => onRemovedListeners.push(cb)) },
+        onUpdated: { addListener: vi.fn((cb: (tabId: number, changeInfo: { url?: string }) => Promise<void>) => onUpdatedListeners.push(cb)) },
+      },
+      action: {
+        setBadgeText: vi.fn(),
+        setBadgeBackgroundColor: vi.fn(),
+        setTitle: vi.fn(),
+      },
+    }
+    return { cr, onRemovedListeners, onUpdatedListeners }
+  }
+
+  const isMeetingUrl = (url: string) => url.startsWith('https://meet.google.com/')
+
+  it('registra listeners em onRemoved e onUpdated', () => {
+    const { cr } = makeChromeCaptureListeners()
+    const { registerTabListeners } = createHandlers(cr as unknown as typeof chrome, isMeetingUrl)
+
+    registerTabListeners()
+
+    expect(cr.tabs.onRemoved.addListener).toHaveBeenCalledTimes(1)
+    expect(cr.tabs.onUpdated.addListener).toHaveBeenCalledTimes(1)
+  })
+
+  it('ao fechar a aba gravada, para a gravação', async () => {
+    const { cr, onRemovedListeners } = makeChromeCaptureListeners()
+    const { handleMessage, registerTabListeners } = createHandlers(cr as unknown as typeof chrome, isMeetingUrl)
+
+    registerTabListeners()
+    await handleMessage({ type: 'START_RECORDING', tabId: 42, tabUrl: 'https://meet.google.com/abc' })
+    cr.runtime.sendMessage.mockClear()
+
+    await onRemovedListeners[0](42)
+
+    expect(cr.runtime.sendMessage).toHaveBeenCalledWith({ type: 'STOP_CAPTURE' })
+    expect(cr.tabs.sendMessage).toHaveBeenCalledWith(42, { type: 'STOP_INDICATOR' })
+  })
+
+  it('ao fechar aba diferente, não para a gravação', async () => {
+    const { cr, onRemovedListeners } = makeChromeCaptureListeners()
+    const { handleMessage, registerTabListeners } = createHandlers(cr as unknown as typeof chrome, isMeetingUrl)
+
+    registerTabListeners()
+    await handleMessage({ type: 'START_RECORDING', tabId: 42, tabUrl: 'https://meet.google.com/abc' })
+    cr.runtime.sendMessage.mockClear()
+
+    await onRemovedListeners[0](99)
+
+    expect(cr.runtime.sendMessage).not.toHaveBeenCalledWith({ type: 'STOP_CAPTURE' })
+  })
+
+  it('ao navegar para URL não-reunião na aba gravada, para a gravação', async () => {
+    const { cr, onUpdatedListeners } = makeChromeCaptureListeners()
+    const { handleMessage, registerTabListeners } = createHandlers(cr as unknown as typeof chrome, isMeetingUrl)
+
+    registerTabListeners()
+    await handleMessage({ type: 'START_RECORDING', tabId: 42, tabUrl: 'https://meet.google.com/abc' })
+    cr.runtime.sendMessage.mockClear()
+
+    await onUpdatedListeners[0](42, { url: 'https://google.com' })
+
+    expect(cr.runtime.sendMessage).toHaveBeenCalledWith({ type: 'STOP_CAPTURE' })
+  })
+
+  it('ao navegar para outra URL de reunião, não para', async () => {
+    const { cr, onUpdatedListeners } = makeChromeCaptureListeners()
+    const { handleMessage, registerTabListeners } = createHandlers(cr as unknown as typeof chrome, isMeetingUrl)
+
+    registerTabListeners()
+    await handleMessage({ type: 'START_RECORDING', tabId: 42, tabUrl: 'https://meet.google.com/abc' })
+    cr.runtime.sendMessage.mockClear()
+
+    await onUpdatedListeners[0](42, { url: 'https://meet.google.com/xyz' })
+
+    expect(cr.runtime.sendMessage).not.toHaveBeenCalledWith({ type: 'STOP_CAPTURE' })
+  })
+
+  it('ao atualizar aba diferente, não para', async () => {
+    const { cr, onUpdatedListeners } = makeChromeCaptureListeners()
+    const { handleMessage, registerTabListeners } = createHandlers(cr as unknown as typeof chrome, isMeetingUrl)
+
+    registerTabListeners()
+    await handleMessage({ type: 'START_RECORDING', tabId: 42, tabUrl: 'https://meet.google.com/abc' })
+    cr.runtime.sendMessage.mockClear()
+
+    await onUpdatedListeners[0](99, { url: 'https://google.com' })
+
+    expect(cr.runtime.sendMessage).not.toHaveBeenCalledWith({ type: 'STOP_CAPTURE' })
   })
 })
