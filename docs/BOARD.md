@@ -185,6 +185,9 @@ voltar; baixar o áudio; renomear a reunião; review melhorada; link no popup.
 - [x] U16. Título da reunião editável (EditableTitle) que persiste e atualiza
       a sidebar; botão "Baixar áudio" (.webm) do blob. TDD.
 - [x] U17. Polimento visual (tema/cartão/ações) + cabeçalho "Minhas Reuniões".
+- [x] U18. Apagar reunião com confirmação; 2ª pergunta apaga o áudio
+      (`deleteRecording`) ou mantém (`patchRecording` limpando transcript/summary).
+      TDD dos dois caminhos.
 
 ## extension (branch `agent/extension`)
 - [x] E22. Link "Minhas Reuniões" no popup → abre a review sem `?rec`

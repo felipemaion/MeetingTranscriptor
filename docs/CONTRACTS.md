@@ -61,6 +61,10 @@ Rótulo de exibição: `SPEAKER_00` → "Falante 1", `SPEAKER_01` → "Falante 2
   - `saveRecording(rec): Promise<void>`
   - `patchRecording(id, patch): Promise<void>` — mescla campos (título,
     transcript, summary) sem o chamador reescrever o blob.
+  - `deleteRecording(id): Promise<void>` — remove o registro inteiro (com o blob).
+- Apagar uma reunião pede confirmação; ao confirmar, pergunta se também apaga o
+  **áudio** (`deleteRecording`, libera espaço) ou só limpa transcript/summary
+  (`patchRecording`, mantém o áudio para retranscrever).
 - Persistência: ao reabrir uma reunião, a review-ui hidrata `transcript` e
   `summary` salvos (mostra a transcrição/ata, não o botão "Transcrever"). O
   popup tem o link **"Minhas Reuniões"** que abre a review **sem** `?rec` (lista).
