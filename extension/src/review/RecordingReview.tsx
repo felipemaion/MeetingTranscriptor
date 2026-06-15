@@ -4,10 +4,12 @@ import { useAudioSync } from './useAudioSync'
 import { useSpeakerNames } from './useSpeakerNames'
 import { useTranscribe } from './useTranscribe'
 import { useTranscriptState } from './useTranscriptState'
+import { useSummary } from './useSummary'
 import PreviewBanner from './PreviewBanner'
 import SpeakerCount from './SpeakerCount'
 import SpeakerRenamer from './SpeakerRenamer'
 import TranscriptView from './TranscriptView'
+import MinutesView from './MinutesView'
 import { exportTxt, exportSrt, exportJson } from './export'
 
 interface Props {
@@ -27,6 +29,7 @@ export default function RecordingReview({ recId }: Props) {
   const { names, rename } = useSpeakerNames(recId)
   const { status, progress, stage, result, error: txError, transcribe } = useTranscribe()
   const { mode, displaySegments, speakers, addChunk, setFinal } = useTranscriptState()
+  const { status: summaryStatus, markdown, error: summaryError, generate: generateSummary } = useSummary()
 
   useEffect(() => {
     if (result && mode !== 'final') setFinal(result)
@@ -119,8 +122,24 @@ export default function RecordingReview({ recId }: Props) {
               <button onClick={() => downloadFile(exportJson(displaySegments, names), 'transcricao.json', 'application/json')}>
                 Exportar JSON
               </button>
+              {summaryStatus === 'idle' && (
+                <button onClick={() => generateSummary(displaySegments, names)}>
+                  Gerar ata
+                </button>
+              )}
+              {summaryStatus === 'loading' && (
+                <span className="summary-loading" role="status" aria-live="polite">
+                  Gerando ata…
+                </span>
+              )}
             </div>
           )}
+
+          {summaryError && (
+            <p role="alert" className="error">{summaryError}</p>
+          )}
+
+          {markdown && <MinutesView markdown={markdown} />}
         </>
       )}
 

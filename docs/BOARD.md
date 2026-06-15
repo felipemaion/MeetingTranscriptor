@@ -167,7 +167,7 @@ Botão "Gerar ata" na revisão, usando o `claude` CLI (Max do usuário, sem API 
       subprocess MOCKADO (não chamar o CLI de verdade no teste). Atualizar README.
 
 ## review-ui (branch `agent/review-ui`)
-- [ ] U13. Botão **"Gerar ata"** na tela de revisão: monta `transcript` dos
+- [x] U13. Botão **"Gerar ata"** na tela de revisão: monta `transcript` dos
       segmentos exibidos + nomes, chama `/api/summary`, renderiza o Markdown e
       oferece exportar **copiar / .md / .html / .pdf** (PDF via `window.print()`
       de uma view estilizada da ata). Estados loading/erro. TDD (fetch mockado).
