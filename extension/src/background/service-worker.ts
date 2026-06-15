@@ -1,12 +1,6 @@
-import { isMeetUrl } from './meetDetection'
-import { isTeamsUrl } from './teamsDetection'
-import { isZoomUrl } from './zoomDetection'
 import { createHandlers } from './serviceWorkerHandlers'
 import { updateMeetingBadge } from './badgeController'
-
-function isSupportedUrl(url: string): boolean {
-  return isMeetUrl(url) || isTeamsUrl(url) || isZoomUrl(url)
-}
+import { isSupportedMeetingUrl as isSupportedUrl } from '../shared/meetingUrl'
 
 const { handleMessage, registerTabListeners, getIsRecording } = createHandlers(chrome, isSupportedUrl)
 
