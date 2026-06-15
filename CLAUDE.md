@@ -61,3 +61,18 @@ o build. Antes de marcar concluído, na extensão:
 - Python (backend): pytest, ruff, FastAPI. Reusa o pacote `transcrever/`.
 - Extensão: TypeScript, Vite + @crxjs, Manifest V3. Testes com Vitest.
 - Sempre que possível, reuse o que já existe antes de criar.
+
+## Mapa do projeto (vá direto ao arquivo certo)
+- `transcrever/` — pipeline WhisperX + CLI (diarização). README na raiz.
+- `server/` — API FastAPI (porta 8765) que reusa `transcrever/`. Ver
+  `server/README.md`. Ata via `claude` CLI em `/api/summary`.
+- `extension/` — extensão Chrome. Ver `extension/README.md`.
+  - `extension/src/review/` — app React de revisão (área do agente review-ui).
+  - resto de `extension/src/` — captura/background (área do agente extension).
+- Contratos de integração: `docs/CONTRACTS.md`. Tarefas: `docs/BOARD.md`.
+
+## Persistência (extensão)
+- IndexedDB `mtt`, store `recordings` (CONTRACTS §3). `patchRecording(id, patch)`
+  mescla campos sem reescrever o blob. Transcrição (`transcript`) e ata
+  (`summary`) ficam salvas e reaparecem ao reabrir a reunião. Nomes de falantes
+  ficam em `localStorage` por reunião.
