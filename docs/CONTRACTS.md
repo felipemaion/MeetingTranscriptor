@@ -85,3 +85,21 @@ passe final via `/api/transcribe`). KISS: um endpoint, estado em memória.
 - Ao encerrar: a extensão chama `/api/transcribe` com a gravação **completa**; o
   resultado diarizado **substitui** o preview na review-ui.
 - A review-ui mostra o preview acumulado e troca pelo final quando este chega.
+
+## 7. Ata/Resumo via Claude CLI (Fase 7)
+
+Gera a ata da reunião usando o **`claude` CLI** (assinatura Max do usuário — sem
+API key, sem custo por token). Roda localmente o CLI; o Claude não é offline.
+
+| Método | Rota | Corpo / Resposta |
+|--------|------|------------------|
+| POST | `/api/summary` | `{ "transcript": "Falante: fala\\n...", "model"?: "sonnet" }` → `{ "markdown": "..." }` |
+
+- O backend lê o prompt de `docs/PROMPT_ATA.md`, substitui `{{TRANSCRICAO}}` pela
+  transcrição e executa `claude -p` (modelo padrão `sonnet`), passando o prompt
+  por **stdin** (transcrições longas estouram o limite de argumento).
+- Requer o `claude` no PATH do processo do backend (autenticado no Max). Caminho
+  configurável por env `CLAUDE_BIN`. Timeout generoso (~180s); erro → `{error}`.
+- A review-ui monta `transcript` a partir dos segmentos exibidos + nomes
+  customizados, chama `/api/summary`, renderiza o Markdown e oferece exportar:
+  **copiar**, **.md**, **.html**, **.pdf** (PDF via `window.print()`).

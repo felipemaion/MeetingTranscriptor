@@ -155,5 +155,22 @@ detecção podem ser robustos via eventos de aba (não DOM).
 - [x] E21. Verificação obrigatória: `npm run typecheck` + `npm run build` verdes;
       conferir no dist que o SW registra os listeners de tabs. Documentar no README.
 
+# Fase 7 — Ata/Resumo via Claude CLI (ver CONTRACTS.md §7)
+
+Botão "Gerar ata" na revisão, usando o `claude` CLI (Max do usuário, sem API key).
+
+## backend (branch `agent/backend`)
+- [ ] B8. `POST /api/summary` (CONTRACTS §7): lê docs/PROMPT_ATA.md, substitui
+      `{{TRANSCRICAO}}`, executa `claude -p` (modelo padrão `sonnet`) passando o
+      prompt por **stdin**, retorna `{markdown}`. Caminho do binário por env
+      `CLAUDE_BIN` (default `claude`); timeout ~180s; erro → `{error}`. TDD com o
+      subprocess MOCKADO (não chamar o CLI de verdade no teste). Atualizar README.
+
+## review-ui (branch `agent/review-ui`)
+- [ ] U13. Botão **"Gerar ata"** na tela de revisão: monta `transcript` dos
+      segmentos exibidos + nomes, chama `/api/summary`, renderiza o Markdown e
+      oferece exportar **copiar / .md / .html / .pdf** (PDF via `window.print()`
+      de uma view estilizada da ata). Estados loading/erro. TDD (fetch mockado).
+
 ## Fase 6 (opcional) — enrollment de voz
 - [ ] adiado. Não iniciar sem aval do orquestrador.
