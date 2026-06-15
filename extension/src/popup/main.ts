@@ -1,4 +1,4 @@
-import { sendStartRecording, sendStopRecording, queryRecordingStatus, openMeetingsPage } from './popupController'
+import { sendStartRecording, sendStopRecording, queryRecordingStatus, openMeetingsPage, getMicPermissionState } from './popupController'
 
 const statusEl = document.getElementById('status')!
 const btnRecord = document.getElementById('btn-record') as HTMLButtonElement
@@ -27,6 +27,16 @@ function init(): void {
   btnMic.addEventListener('click', () => {
     chrome.tabs.create({ url: chrome.runtime.getURL('src/permission/index.html') })
   })
+
+  // Se o microfone já está autorizado, mostra OK no lugar do botão de permitir.
+  getMicPermissionState()
+    .then((state) => {
+      if (state === 'granted') {
+        btnMic.textContent = '✅ Microfone autorizado'
+        btnMic.disabled = true
+      }
+    })
+    .catch(() => { /* mantém o botão "Permitir microfone" */ })
 
   const linkMeetings = document.getElementById('link-meetings') as HTMLAnchorElement
   linkMeetings.addEventListener('click', (e) => {
