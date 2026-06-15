@@ -161,7 +161,11 @@ def gerar_resumo(req: SummaryRequest):
     except FileNotFoundError:
         raise HTTPException(status_code=500, detail={"error": f"PROMPT_ATA.md não encontrado: {prompt_path}"})
 
-    prompt = template.replace("{{TRANSCRICAO}}", req.transcript)
+    # Usa só o corpo do prompt (após o primeiro `---`), descartando o cabeçalho
+    # de documentação do arquivo — senão o CLI trata o texto sobre o próprio
+    # arquivo como contexto e não gera a ata.
+    corpo = template.split("\n---\n", 1)[-1].strip()
+    prompt = corpo.replace("{{TRANSCRICAO}}", req.transcript)
     claude_bin = os.environ.get("CLAUDE_BIN", "claude")
     cmd = [claude_bin, "-p", "--model", req.model]
 
@@ -172,6 +176,9 @@ def gerar_resumo(req: SummaryRequest):
             capture_output=True,
             text=True,
             timeout=180,
+            # Diretório neutro: evita carregar o CLAUDE.md do projeto, que faria
+            # o claude agir como assistente de código em vez de gerar a ata.
+            cwd=tempfile.gettempdir(),
         )
     except subprocess.TimeoutExpired:
         raise HTTPException(status_code=504, detail={"error": "Timeout ao executar o claude CLI (>180s)"})
