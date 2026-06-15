@@ -172,5 +172,23 @@ Botão "Gerar ata" na revisão, usando o `claude` CLI (Max do usuário, sem API 
       oferece exportar **copiar / .md / .html / .pdf** (PDF via `window.print()`
       de uma view estilizada da ata). Estados loading/erro. TDD (fetch mockado).
 
+# Fase 8 — Persistência e biblioteca de reuniões (ver CONTRACTS.md §3)
+
+Pedido do usuário: reuniões e transcrições/atas salvas devem reaparecer ao
+voltar; baixar o áudio; renomear a reunião; review melhorada; link no popup.
+
+## review-ui (branch `agent/review-ui`)
+- [x] U14. `patchRecording` no storage + campos `transcript`/`summary` no
+      Recording. TDD com fake-indexeddb.
+- [x] U15. Ao reabrir, hidratar transcrição e ata salvas (sem botão
+      "Transcrever" nem re-chamar o backend); persistir ao gerar. TDD.
+- [x] U16. Título da reunião editável (EditableTitle) que persiste e atualiza
+      a sidebar; botão "Baixar áudio" (.webm) do blob. TDD.
+- [x] U17. Polimento visual (tema/cartão/ações) + cabeçalho "Minhas Reuniões".
+
+## extension (branch `agent/extension`)
+- [x] E22. Link "Minhas Reuniões" no popup → abre a review sem `?rec`
+      (`openMeetingsPage`). TDD do helper.
+
 ## Fase 6 (opcional) — enrollment de voz
 - [ ] adiado. Não iniciar sem aval do orquestrador.

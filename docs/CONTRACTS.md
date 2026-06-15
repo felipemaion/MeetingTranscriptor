@@ -44,12 +44,14 @@ Rótulo de exibição: `SPEAKER_00` → "Falante 1", `SPEAKER_01` → "Falante 2
 ```jsonc
 {
   "id": "<uuid>",
-  "title": "Reunião — 12/06 16:30",
+  "title": "Reunião — 12/06 16:30", // editável pelo usuário (persistido)
   "url": "https://meet.google.com/abc-defg-hij",
   "startedAt": 1718200000000,   // epoch ms
   "durationMs": 2388331,
   "mimeType": "audio/webm;codecs=opus",
-  "blob": Blob                   // o áudio gravado
+  "blob": Blob,                  // o áudio gravado
+  "transcript": { ... },         // opc.: resultado diarizado (shape de /result), salvo após transcrever
+  "summary": "## Objetivo\n..."  // opc.: ata em Markdown, salva após "Gerar ata"
 }
 ```
 
@@ -57,6 +59,11 @@ Rótulo de exibição: `SPEAKER_00` → "Falante 1", `SPEAKER_01` → "Falante 2
   - `getRecording(id): Promise<Recording>`
   - `listRecordings(): Promise<RecordingMeta[]>` (sem o blob)
   - `saveRecording(rec): Promise<void>`
+  - `patchRecording(id, patch): Promise<void>` — mescla campos (título,
+    transcript, summary) sem o chamador reescrever o blob.
+- Persistência: ao reabrir uma reunião, a review-ui hidrata `transcript` e
+  `summary` salvos (mostra a transcrição/ata, não o botão "Transcrever"). O
+  popup tem o link **"Minhas Reuniões"** que abre a review **sem** `?rec` (lista).
 
 ## 4. Abertura da página de revisão
 
