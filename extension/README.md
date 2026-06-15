@@ -57,6 +57,31 @@ No Chrome: `chrome://extensions` → ativar **Modo do desenvolvedor** →
 - **Baixar áudio**: botão na revisão exporta o `.webm` gravado (o áudio fica no
   IndexedDB do navegador, não em uma pasta do disco).
 
+## O que precisa estar rodando (independe do editor/IDE)
+
+A extensão roda no Chrome de forma **independente** — não depende de nenhuma
+sessão de terminal ou assistente. O que ela usa:
+
+| Função | Precisa do quê | Funciona offline da sessão? |
+|--------|----------------|------------------------------|
+| Gravar a reunião | só o Chrome | ✅ sempre |
+| Ver reuniões/transcrições/atas **já salvas** | só o Chrome (IndexedDB) | ✅ sempre |
+| **Transcrever** (novo) | backend local na porta 8765 | ✅ se o backend estiver rodando |
+| **Gerar ata** (novo) | backend local + `claude` CLI (Max) | ✅ se ambos disponíveis |
+
+Ou seja: fechar o editor/IDE **não afeta** a extensão. Para transcrever ou gerar
+ata, deixe o backend rodando num terminal seu:
+
+```bash
+cd ~/Projects/whisper-transcriber
+source .venv/bin/activate
+uvicorn server.app:app --host 127.0.0.1 --port 8765
+# (deixe esse terminal aberto enquanto usar; ou rode com nohup/launchd p/ persistir)
+```
+
+A ata usa o `claude` CLI da sua assinatura Max (sem API key), rodando localmente
+— também independente de qualquer sessão. Tudo permanece na sua máquina.
+
 ## Arquitetura (resumo)
 
 ```

@@ -193,5 +193,18 @@ voltar; baixar o áudio; renomear a reunião; review melhorada; link no popup.
 - [x] E22. Link "Minhas Reuniões" no popup → abre a review sem `?rec`
       (`openMeetingsPage`). TDD do helper.
 
+# Fase 9 — Detecção/UX da gravação + correções
+
+## extension (branch `agent/extension`)
+- [x] E22. Popup mostra "✅ Microfone autorizado" quando a permissão já foi
+      concedida (`getMicPermissionState` via Permissions API). TDD.
+- [x] E23. Banner "🎙️ Reunião detectada — clique para gravar" na página +
+      toast "🔴 Gravação iniciada" que some sozinho. TDD.
+- [x] E24. Banner disparado por **URL** (`isSupportedMeetingUrl` compartilhado),
+      não por DOM frágil do Meet; some na gravação; respeita o ✕ por sala. TDD.
+- [x] E25. **Fix**: `web_accessible_resources` cobrindo Meet/Teams/Zoom —
+      content_scripts consolidados num único entry; o content script (banner,
+      indicador, detecção por DOM) voltou a rodar no Meet.
+
 ## Fase 6 (opcional) — enrollment de voz
 - [ ] adiado. Não iniciar sem aval do orquestrador.
