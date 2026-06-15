@@ -20,6 +20,11 @@
       #btn-record { background: #e53935; color: #fff; }
       #btn-stop   { background: #424242; color: #fff; }
       button:disabled { opacity: 0.5; cursor: default; }
+      #link-meetings {
+        font-size: 12px; color: #2563eb; text-decoration: none;
+        text-align: center; padding-top: 2px;
+      }
+      #link-meetings:hover { text-decoration: underline; }
     </style>
   </head>
   <body>
@@ -29,6 +34,7 @@
       <button id="btn-record" style="display:none">⏺ Gravar</button>
       <button id="btn-stop"   style="display:none">⏹ Parar</button>
       <button id="btn-mic" style="background:#e5e7eb;color:#1a1a1a">🎤 Permitir microfone</button>
+      <a id="link-meetings" href="#">📁 Minhas Reuniões</a>
     </div>
     <script type="module" src="./main.ts"></script>
   </body>

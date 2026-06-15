@@ -1,4 +1,4 @@
-import { sendStartRecording, sendStopRecording, queryRecordingStatus } from './popupController'
+import { sendStartRecording, sendStopRecording, queryRecordingStatus, openMeetingsPage } from './popupController'
 
 const statusEl = document.getElementById('status')!
 const btnRecord = document.getElementById('btn-record') as HTMLButtonElement
@@ -26,6 +26,12 @@ function init(): void {
   const btnMic = document.getElementById('btn-mic') as HTMLButtonElement
   btnMic.addEventListener('click', () => {
     chrome.tabs.create({ url: chrome.runtime.getURL('src/permission/index.html') })
+  })
+
+  const linkMeetings = document.getElementById('link-meetings') as HTMLAnchorElement
+  linkMeetings.addEventListener('click', (e) => {
+    e.preventDefault()
+    openMeetingsPage(chrome)
   })
 
   btnRecord.addEventListener('click', async () => {
