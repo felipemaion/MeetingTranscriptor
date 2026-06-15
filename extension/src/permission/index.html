@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MeetingTranscriptor — Microfone</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 440px; margin: 48px auto; padding: 0 20px; color: #1f2937; }
+      h1 { font-size: 18px; }
+      button { padding: 10px 16px; border: 0; border-radius: 8px; background: #4f46e5; color: #fff; font-weight: 600; cursor: pointer; }
+      #status { margin: 18px 0; font-size: 14px; line-height: 1.5; }
+      .ok { color: #15803d; }
+      .err { color: #b91c1c; }
+    </style>
+  </head>
+  <body>
+    <h1>MeetingTranscriptor — Microfone</h1>
+    <p>Para incluir <b>a sua voz</b> nas gravações, permita o acesso ao microfone.
+       (O áudio dos outros participantes já é capturado pela aba.)</p>
+    <button id="btn">Permitir microfone</button>
+    <p id="status"></p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -20,20 +20,19 @@ function init(): void {
   // em "Carregando…" se o service worker demorar ou não responder.
   render(false)
 
+  // Concede a permissão de microfone numa ABA dedicada (o popup fecha ao perder
+  // o foco e o prompt acaba "dismissed"). Grant vale para a origem → offscreen
+  // passa a capturar o mic.
+  const btnMic = document.getElementById('btn-mic') as HTMLButtonElement
+  btnMic.addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('src/permission/index.html') })
+  })
+
   btnRecord.addEventListener('click', async () => {
     const tab = await activeTab()
     if (!tab?.id || !tab.url) return
     btnRecord.disabled = true
     try {
-      // Pede a permissão do microfone AQUI (o popup tem UI e pode mostrar o
-      // prompt); a permissão vale para a origem da extensão, então o documento
-      // offscreen consegue capturar o mic depois. Se negar, grava só a aba.
-      try {
-        const s = await navigator.mediaDevices.getUserMedia({ audio: true })
-        s.getTracks().forEach((t) => t.stop())
-      } catch {
-        /* sem permissão de mic → segue com áudio só da aba */
-      }
       await sendStartRecording(chrome, tab.id, tab.url)
       render(true)
     } catch (e) {

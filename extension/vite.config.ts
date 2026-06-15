@@ -18,6 +18,7 @@ export default defineConfig({
       input: {
         review: resolve(__dirname, 'src/review/index.html'),
         offscreen: resolve(__dirname, 'src/offscreen/offscreen.html'),
+        permission: resolve(__dirname, 'src/permission/index.html'),
       },
     },
   },
