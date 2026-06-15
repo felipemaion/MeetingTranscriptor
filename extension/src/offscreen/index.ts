@@ -45,7 +45,8 @@ async function startCapture(msg: {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false })
     console.log('[offscreen] microfone OK')
   } catch (err) {
-    console.warn('[offscreen] microfone indisponível — gravando só a aba:', err)
+    const e = err as DOMException
+    console.warn(`[offscreen] microfone indisponível (${e.name}: ${e.message}) — gravando só a aba`)
   }
 
   const ctx = new AudioContext()
