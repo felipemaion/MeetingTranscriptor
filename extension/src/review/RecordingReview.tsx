@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRecording } from './useRecording'
+import EditableTitle from './EditableTitle'
 import { useAudioSync } from './useAudioSync'
 import { useSpeakerNames } from './useSpeakerNames'
 import { useTranscribe } from './useTranscribe'
@@ -15,6 +16,8 @@ import { patchRecording } from './storage'
 
 interface Props {
   recId: string
+  /** Avisa o pai (ReviewApp) que metadados mudaram, p/ atualizar a sidebar. */
+  onChanged?: () => void
 }
 
 function downloadFile(content: string, filename: string, type: string) {
@@ -24,13 +27,36 @@ function downloadFile(content: string, filename: string, type: string) {
   a.click()
 }
 
-export default function RecordingReview({ recId }: Props) {
+function slugify(s: string): string {
+  return s.replace(/[^\p{L}\p{N}_-]+/gu, '_').replace(/^_+|_+$/g, '') || 'reuniao'
+}
+
+export default function RecordingReview({ recId, onChanged }: Props) {
   const { recording, audioUrl, loading: recLoading, error: recError } = useRecording(recId)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const { names, rename } = useSpeakerNames(recId)
   const { status, progress, stage, result, error: txError, transcribe } = useTranscribe()
   const { mode, displaySegments, speakers, addChunk, setFinal } = useTranscriptState()
   const { status: summaryStatus, markdown, error: summaryError, generate: generateSummary, restore: restoreSummary } = useSummary()
+  const [title, setTitle] = useState('')
+
+  useEffect(() => { if (recording) setTitle(recording.title) }, [recording])
+
+  function handleRename(novo: string) {
+    setTitle(novo)
+    patchRecording(recId, { title: novo }).catch(() => {})
+    onChanged?.()
+  }
+
+  function downloadAudio() {
+    if (!recording) return
+    const url = URL.createObjectURL(recording.blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${slugify(title || recording.title)}.webm`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
   // Mostra a transcrição/ata já salvas ao reabrir a reunião (sem re-transcrever).
   useEffect(() => {
@@ -77,7 +103,7 @@ export default function RecordingReview({ recId }: Props) {
 
   return (
     <div className="recording-view">
-      <h2>{recording.title}</h2>
+      <EditableTitle value={title} onSave={handleRename} />
 
       {audioUrl && (
         <audio
@@ -85,10 +111,14 @@ export default function RecordingReview({ recId }: Props) {
           controls
           src={audioUrl}
           data-testid="audio-player"
-          aria-label={`Áudio: ${recording.title}`}
+          aria-label={`Áudio: ${title}`}
           onTimeUpdate={onTimeUpdate}
         />
       )}
+
+      <div className="audio-actions">
+        <button onClick={downloadAudio}>⬇ Baixar áudio</button>
+      </div>
 
       {status === 'idle' && mode === 'idle' && (
         <button onClick={() => transcribe(recording.blob)}>Transcrever</button>

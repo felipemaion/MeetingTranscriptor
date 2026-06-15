@@ -8,13 +8,19 @@ function getInitialRecId(): string | null {
 
 export default function ReviewApp() {
   const [selectedRecId, setSelectedRecId] = useState<string | null>(getInitialRecId)
+  // Bump → remonta a sidebar para refletir título renomeado.
+  const [sidebarKey, setSidebarKey] = useState(0)
 
   return (
     <main className="review-app">
-      <RecordingsSidebar selectedId={selectedRecId} onSelect={setSelectedRecId} />
+      <RecordingsSidebar key={sidebarKey} selectedId={selectedRecId} onSelect={setSelectedRecId} />
       <div className="review-content">
         {selectedRecId ? (
-          <RecordingReview key={selectedRecId} recId={selectedRecId} />
+          <RecordingReview
+            key={selectedRecId}
+            recId={selectedRecId}
+            onChanged={() => setSidebarKey((k) => k + 1)}
+          />
         ) : (
           <p role="status">Selecione uma gravação.</p>
         )}
