@@ -11,6 +11,7 @@ import SpeakerRenamer from './SpeakerRenamer'
 import TranscriptView from './TranscriptView'
 import MinutesView from './MinutesView'
 import { exportTxt, exportSrt, exportJson } from './export'
+import { patchRecording } from './storage'
 
 interface Props {
   recId: string
@@ -29,11 +30,29 @@ export default function RecordingReview({ recId }: Props) {
   const { names, rename } = useSpeakerNames(recId)
   const { status, progress, stage, result, error: txError, transcribe } = useTranscribe()
   const { mode, displaySegments, speakers, addChunk, setFinal } = useTranscriptState()
-  const { status: summaryStatus, markdown, error: summaryError, generate: generateSummary } = useSummary()
+  const { status: summaryStatus, markdown, error: summaryError, generate: generateSummary, restore: restoreSummary } = useSummary()
+
+  // Mostra a transcrição/ata já salvas ao reabrir a reunião (sem re-transcrever).
+  useEffect(() => {
+    if (recording?.transcript && mode === 'idle') setFinal(recording.transcript)
+  }, [recording, mode, setFinal])
+  useEffect(() => {
+    if (recording?.summary) restoreSummary(recording.summary)
+  }, [recording, restoreSummary])
 
   useEffect(() => {
     if (result && mode !== 'final') setFinal(result)
   }, [result, mode, setFinal])
+
+  // Persiste a transcrição recém-gerada (não a restaurada: aí `result` é null).
+  useEffect(() => {
+    if (result) patchRecording(recId, { transcript: result }).catch(() => {})
+  }, [result, recId])
+
+  // Persiste a ata quando o backend devolve (ou ao restaurar — idempotente).
+  useEffect(() => {
+    if (summaryStatus === 'done' && markdown) patchRecording(recId, { summary: markdown }).catch(() => {})
+  }, [summaryStatus, markdown, recId])
 
   const { activeSeg, seekTo, onTimeUpdate } = useAudioSync(audioRef.current, displaySegments)
 
@@ -131,6 +150,11 @@ export default function RecordingReview({ recId }: Props) {
                 <span className="summary-loading" role="status" aria-live="polite">
                   Gerando ata…
                 </span>
+              )}
+              {(summaryStatus === 'done' || summaryStatus === 'error') && (
+                <button onClick={() => generateSummary(displaySegments, names)}>
+                  Gerar ata novamente
+                </button>
               )}
             </div>
           )}

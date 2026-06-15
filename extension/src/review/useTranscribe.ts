@@ -1,16 +1,11 @@
 import { useCallback, useRef, useState } from 'react'
-import type { Segment } from './types'
+import type { Transcript } from './types'
 
 const API = 'http://127.0.0.1:8765'
 
 type Status = 'idle' | 'running' | 'done' | 'error'
 
-export interface TranscribeResult {
-  duration: number
-  language: string
-  speakers: string[]
-  segments: Segment[]
-}
+export type TranscribeResult = Transcript
 
 export function useTranscribe() {
   const [status, setStatus] = useState<Status>('idle')

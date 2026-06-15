@@ -38,5 +38,11 @@ export function useSummary() {
     }
   }
 
-  return { status, markdown, error, generate }
+  /** Hidrata a ata já salva (ao reabrir uma reunião) sem chamar o backend. */
+  function restore(saved: string) {
+    setMarkdown(saved)
+    setStatus('done')
+  }
+
+  return { status, markdown, error, generate, restore }
 }
