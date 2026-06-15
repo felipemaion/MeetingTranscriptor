@@ -158,6 +158,27 @@ WhisperX no Mac roda em **CPU** (CTranslate2 ainda não tem backend Metal). Os t
 
 Para reuniões longas, **`distil-large-v3`** costuma ser o melhor custo/benefício em pt-br: qualidade quase idêntica ao `large-v3` e bem mais rápido.
 
+## Extensão Chrome (MeetingTranscriptor)
+
+Além da CLI, o projeto inclui uma **extensão Chrome** que grava reuniões
+(Meet/Teams/Zoom), transcreve com falantes pelo backend local e abre uma
+página de revisão com player sincronizado, edição de nomes, **ata** e
+biblioteca de reuniões (transcrição/ata salvas reaparecem ao voltar).
+
+- **Backend** (FastAPI, porta 8765): reusa o pacote `transcrever/`. Veja
+  [`server/README.md`](server/README.md).
+- **Extensão** (TS, Vite + @crxjs, Manifest V3): build e uso em
+  [`extension/README.md`](extension/README.md).
+- **Contratos** entre as partes: [`docs/CONTRACTS.md`](docs/CONTRACTS.md).
+
+```bash
+# 1) backend
+source .venv/bin/activate
+uvicorn server.app:app --host 127.0.0.1 --port 8765 --reload
+# 2) extensão
+cd extension && npm install && npm run build   # carregue extension/dist/ no Chrome
+```
+
 ## Estrutura do projeto
 
 ```
