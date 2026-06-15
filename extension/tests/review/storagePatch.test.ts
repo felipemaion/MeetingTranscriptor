@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import 'fake-indexeddb/auto'
-import { saveRecording, getRecording, patchRecording } from '../../src/review/storage'
+import { saveRecording, getRecording, patchRecording, deleteRecording } from '../../src/review/storage'
 import type { Recording } from '../../src/review/storage'
 
 function makeRec(id: string): Recording {
@@ -45,5 +45,11 @@ describe('patchRecording', () => {
 
   it('rejeita id inexistente', async () => {
     await expect(patchRecording('nao-existe', { title: 'x' })).rejects.toThrow()
+  })
+
+  it('deleteRecording remove o registro inteiro', async () => {
+    await saveRecording(makeRec('p-del'))
+    await deleteRecording('p-del')
+    await expect(getRecording('p-del')).rejects.toThrow()
   })
 })

@@ -5,6 +5,11 @@ function storageKey(recordingId: string) {
   return `speaker_names:${recordingId}`
 }
 
+/** Remove os nomes de falantes salvos de uma reunião (usado ao apagar). */
+export function clearSpeakerNames(recordingId: string) {
+  localStorage.removeItem(storageKey(recordingId))
+}
+
 export function useSpeakerNames(recordingId: string | null) {
   const [names, setNames] = useState<SpeakerNames>({})
 

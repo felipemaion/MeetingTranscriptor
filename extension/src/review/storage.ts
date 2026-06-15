@@ -59,6 +59,17 @@ export async function saveRecording(rec: Recording): Promise<void> {
   })
 }
 
+/** Remove a gravação inteira (registro + blob de áudio) do IndexedDB. */
+export async function deleteRecording(id: string): Promise<void> {
+  const db = await openDB()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite')
+    const req = tx.objectStore(STORE).delete(id)
+    req.onsuccess = () => resolve()
+    req.onerror = () => reject(req.error)
+  })
+}
+
 /**
  * Atualiza campos de uma gravação já salva sem reescrever o blob inteiro do
  * chamador: lê o registro atual, mescla o `patch` e regrava. Usado para

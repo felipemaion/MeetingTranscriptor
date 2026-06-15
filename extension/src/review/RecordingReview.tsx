@@ -12,12 +12,15 @@ import SpeakerRenamer from './SpeakerRenamer'
 import TranscriptView from './TranscriptView'
 import MinutesView from './MinutesView'
 import { exportTxt, exportSrt, exportJson } from './export'
-import { patchRecording } from './storage'
+import { patchRecording, deleteRecording } from './storage'
+import { clearSpeakerNames } from './useSpeakerNames'
 
 interface Props {
   recId: string
   /** Avisa o pai (ReviewApp) que metadados mudaram, p/ atualizar a sidebar. */
   onChanged?: () => void
+  /** Avisa o pai que a reunião foi apagada (deselecionar + atualizar a lista). */
+  onDeleted?: () => void
 }
 
 function downloadFile(content: string, filename: string, type: string) {
@@ -31,7 +34,7 @@ function slugify(s: string): string {
   return s.replace(/[^\p{L}\p{N}_-]+/gu, '_').replace(/^_+|_+$/g, '') || 'reuniao'
 }
 
-export default function RecordingReview({ recId, onChanged }: Props) {
+export default function RecordingReview({ recId, onChanged, onDeleted }: Props) {
   const { recording, audioUrl, loading: recLoading, error: recError } = useRecording(recId)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const { names, rename } = useSpeakerNames(recId)
@@ -56,6 +59,21 @@ export default function RecordingReview({ recId, onChanged }: Props) {
     a.download = `${slugify(title || recording.title)}.webm`
     a.click()
     URL.revokeObjectURL(url)
+  }
+
+  async function handleDelete() {
+    if (!window.confirm('Apagar esta reunião? A transcrição e a ata serão removidas.')) return
+    const apagarAudio = window.confirm(
+      'Apagar também o arquivo de áudio gravado? Isso libera espaço e não pode ser desfeito.\n\n' +
+      'OK = apaga tudo · Cancelar = mantém o áudio (você pode retranscrever depois).',
+    )
+    clearSpeakerNames(recId)
+    if (apagarAudio) {
+      await deleteRecording(recId)
+    } else {
+      await patchRecording(recId, { transcript: undefined, summary: undefined })
+    }
+    onDeleted?.()
   }
 
   // Mostra a transcrição/ata já salvas ao reabrir a reunião (sem re-transcrever).
@@ -118,6 +136,7 @@ export default function RecordingReview({ recId, onChanged }: Props) {
 
       <div className="audio-actions">
         <button onClick={downloadAudio}>⬇ Baixar áudio</button>
+        <button className="btn-danger" onClick={handleDelete}>🗑 Apagar reunião</button>
       </div>
 
       {status === 'idle' && mode === 'idle' && (

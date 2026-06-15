@@ -20,6 +20,7 @@ export default function ReviewApp() {
             key={selectedRecId}
             recId={selectedRecId}
             onChanged={() => setSidebarKey((k) => k + 1)}
+            onDeleted={() => { setSelectedRecId(null); setSidebarKey((k) => k + 1) }}
           />
         ) : (
           <p role="status">Selecione uma gravação.</p>

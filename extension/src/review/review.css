@@ -132,6 +132,9 @@ body {
 
 .audio-actions { display: flex; gap: 8px; margin-bottom: 14px; }
 
+.btn-danger { color: var(--danger); border-color: #f3c2c2; }
+.btn-danger:hover { background: #fef2f2; border-color: var(--danger); }
+
 /* Progresso da transcrição */
 .progress {
   display: flex;
