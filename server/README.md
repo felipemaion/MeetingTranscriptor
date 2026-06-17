@@ -28,8 +28,16 @@ uvicorn server.app:app --host 127.0.0.1 --port 8765 --reload
 | `GET` | `/api/jobs/{id}` | Status/stage/progress |
 | `GET` | `/api/jobs/{id}/events` | SSE de progresso (stream) |
 | `GET` | `/api/jobs/{id}/result` | Segmentos com falantes |
+| `GET` | `/api/jobs` | Lista os jobs (status/stage/progress) |
 | `POST` | `/api/stream/chunk` | Transcrição rápida de trecho (preview) |
 | `POST` | `/api/summary` | Gera ata via `claude` CLI → `{markdown}` |
+
+### Paralelismo (`MAX_JOBS`)
+
+Por padrão roda **1 transcrição por vez**. Para processar em paralelo, defina
+`MAX_JOBS` (ex.: `MAX_JOBS=2`). Cuidado: WhisperX é pesado em CPU e RAM (cada job
+carrega os modelos), então valores altos saturam a máquina e podem estourar a
+memória — aumente conforme os núcleos/RAM disponíveis.
 
 ### POST /api/summary
 

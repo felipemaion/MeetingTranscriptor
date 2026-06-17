@@ -31,10 +31,12 @@ Rótulo de exibição: `SPEAKER_00` → "Falante 1", `SPEAKER_01` → "Falante 2
 | GET | `/api/jobs/{id}` | `{ "status": "queued\|running\|done\|error", "stage": "load\|transcribe\|align\|diarize\|done", "progress": 0..1, "error": null }` |
 | GET | `/api/jobs/{id}/events` | **SSE**: eventos `{ "stage": "...", "message": "...", "progress": 0..1 }` até `done` |
 | GET | `/api/jobs/{id}/result` | `{ "duration": 2388.3, "language": "pt", "speakers": ["SPEAKER_00", ...], "segments": [<segmento>, ...] }` |
+| GET | `/api/jobs` | `{ "jobs": [{ "id", "status", "stage", "progress", "error" }, ...] }` — para a UI mostrar transcrições em andamento |
 
 - CORS: liberar `chrome-extension://*` (e `http://localhost:*` em dev).
 - Erros: `4xx/5xx` com `{ "error": "<mensagem>" }`.
-- Fila em memória, 1 job por vez (KISS).
+- Fila em memória. Paralelismo configurável por `MAX_JOBS` (default **1**).
+  WhisperX é pesado (CPU+RAM); valores altos saturam a máquina.
 
 ## 3. Storage da extensão (IndexedDB)
 

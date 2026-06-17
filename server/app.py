@@ -30,7 +30,11 @@ def _criar_transcritor(opcoes_dict: dict) -> Transcritor:
     return Transcritor(opcoes)
 
 
-fila = FilaJobs(_criar_transcritor)
+# MAX_JOBS controla quantas transcrições rodam em paralelo. Default 1: WhisperX
+# é pesado em CPU/RAM e paralelismo alto satura a máquina (cada job carrega os
+# modelos). Aumente com cautela conforme RAM/núcleos disponíveis.
+_MAX_JOBS = max(1, int(os.environ.get("MAX_JOBS", "1")))
+fila = FilaJobs(_criar_transcritor, max_workers=_MAX_JOBS)
 
 
 def transcrever_chunk(caminho_audio: Path) -> ResultadoTranscricao:
@@ -42,6 +46,12 @@ def transcrever_chunk(caminho_audio: Path) -> ResultadoTranscricao:
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/api/jobs")
+def list_jobs():
+    """Lista os jobs (para o site mostrar transcrições em andamento)."""
+    return {"jobs": fila.listar()}
 
 
 @app.post("/api/transcribe", status_code=202)

@@ -51,13 +51,24 @@ _STAGE_PROGRESS = {
 
 
 class FilaJobs:
-    """Fila sequencial (1 job por vez) com execução em thread."""
+    """Fila com execução em thread; `max_workers` jobs em paralelo (default 1).
 
-    def __init__(self, criar_transcritor):
+    WhisperX é pesado (CPU + RAM): paralelismo alto satura a máquina e pode
+    estourar memória. `max_workers` vem de MAX_JOBS (ver server/app.py).
+    """
+
+    def __init__(self, criar_transcritor, max_workers: int = 1):
         self._criar_transcritor = criar_transcritor
         self._jobs: dict[str, Job] = {}
         self._lock = threading.Lock()
-        self._worker_lock = threading.Semaphore(1)
+        self._worker_lock = threading.Semaphore(max(1, max_workers))
+
+    def listar(self) -> list[dict]:
+        with self._lock:
+            return [
+                {"id": j.id, "status": j.status, "stage": j.stage, "progress": j.progress, "error": j.error}
+                for j in self._jobs.values()
+            ]
 
     def submeter(self, caminho_audio: Path, opcoes: dict) -> str:
         job_id = str(uuid.uuid4())
