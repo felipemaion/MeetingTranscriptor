@@ -3,6 +3,8 @@ import { listRecordings } from './storage'
 import type { RecordingMeta } from './storage'
 import { buildBackup, importBackup } from './backup'
 import { importAudioRecording } from './audioImport'
+import { useActiveJobs } from './useActiveJobs'
+import { getJob } from './transcribeJobs'
 
 interface Props {
   selectedId: string | null
@@ -25,6 +27,12 @@ export default function RecordingsSidebar({ selectedId, onSelect }: Props) {
   const [error, setError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const audioInputRef = useRef<HTMLInputElement | null>(null)
+  const activeJobs = useActiveJobs()
+
+  function isTranscribing(recordingId: string): boolean {
+    const jobId = getJob(recordingId)
+    return !!jobId && activeJobs.has(jobId)
+  }
 
   function load() {
     return listRecordings()
@@ -124,6 +132,7 @@ export default function RecordingsSidebar({ selectedId, onSelect }: Props) {
               <span className="rec-title">{rec.title}</span>
               <span className="rec-meta">
                 {formatDate(rec.startedAt)} · {formatDuration(rec.durationMs)}
+                {isTranscribing(rec.id) && <span className="rec-processing"> · ⏳ transcrevendo…</span>}
               </span>
             </button>
           </li>

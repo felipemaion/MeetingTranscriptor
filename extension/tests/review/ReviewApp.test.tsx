@@ -17,6 +17,7 @@ beforeEach(() => {
       startedAt: 1718200000000, durationMs: 60000, mimeType: 'audio/webm',
     },
   ])
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ jobs: [] }) }))
 })
 
 describe('ReviewApp', () => {

@@ -23,6 +23,8 @@ vi.mock('../../src/review/storage', () => ({
 
 beforeEach(() => {
   mockListRecordings.mockResolvedValue(mockRecs)
+  // useActiveJobs faz fetch('/api/jobs'); evita rede real nos testes
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ jobs: [] }) }))
 })
 
 describe('RecordingsSidebar', () => {
