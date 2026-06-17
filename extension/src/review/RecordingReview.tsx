@@ -16,6 +16,7 @@ import { exportTxt, exportSrt, exportJson } from './export'
 import { patchRecording, deleteRecording } from './storage'
 import { clearSpeakerNames } from './useSpeakerNames'
 import { getJob, setJob, clearJob } from './transcribeJobs'
+import { getSettings } from '../shared/settings'
 
 interface Props {
   recId: string
@@ -51,7 +52,7 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
   const { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign } = useTranscriptState()
   const { status: summaryStatus, markdown, error: summaryError, generate: generateSummary, restore: restoreSummary } = useSummary()
   const [title, setTitle] = useState('')
-  const [speakerHint, setSpeakerHint] = useState('')
+  const [speakerHint, setSpeakerHint] = useState(() => getSettings().defaultSpeakers)
 
   useEffect(() => { if (recording) setTitle(recording.title) }, [recording])
 
@@ -67,7 +68,11 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
         !window.confirm('Refazer a transcrição? As correções manuais de falante serão substituídas.')) {
       return
     }
-    transcribe(recording.blob, speakerHintOptions(speakerHint))
+    const lang = getSettings().language
+    transcribe(recording.blob, {
+      ...speakerHintOptions(speakerHint),
+      ...(lang && lang !== 'auto' ? { language: lang } : {}),
+    })
   }
 
   function downloadAudio() {

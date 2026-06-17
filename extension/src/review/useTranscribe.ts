@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Transcript } from './types'
+import { backendUrl } from '../shared/settings'
 
-const API = 'http://127.0.0.1:8765'
+const API = backendUrl()
 
 type Status = 'idle' | 'running' | 'done' | 'error'
 

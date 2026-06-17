@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { Segment, SpeakerNames } from './types'
+import { backendUrl, getSettings } from '../shared/settings'
 
-const API = 'http://127.0.0.1:8765'
+const API = backendUrl()
 
 export type SummaryStatus = 'idle' | 'loading' | 'done' | 'error'
 
@@ -26,7 +27,7 @@ export function useSummary() {
       const res = await fetch(`${API}/api/summary`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transcript: buildTranscript(segments, names) }),
+        body: JSON.stringify({ transcript: buildTranscript(segments, names), model: getSettings().ataModel }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Erro ao gerar ata')

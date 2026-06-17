@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { backendUrl } from '../shared/settings'
 
-const API = 'http://127.0.0.1:8765'
+const API = backendUrl()
 
 interface JobInfo { id: string; status: string }
 

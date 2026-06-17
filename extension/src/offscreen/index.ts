@@ -1,6 +1,7 @@
 import { buildAudioGraph } from './audioGraph'
 import { buildRecording } from './captureSession'
 import { saveRecording } from '../storage/recordings'
+import { getSettings } from '../shared/settings'
 
 const MIME_TYPE = 'audio/webm;codecs=opus'
 
@@ -59,7 +60,7 @@ async function startCapture(msg: {
   ctx.createMediaStreamSource(tabStream).connect(ctx.destination)
 
   const dest = buildAudioGraph(ctx, tabStream, micStream ?? new MediaStream(), {
-    micGain: 0.7,
+    micGain: getSettings().micGain,
     tabOnly: !micStream,
   })
 

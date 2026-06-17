@@ -1,4 +1,6 @@
-const API_BASE = 'http://127.0.0.1:8765'
+import { backendUrl } from '../shared/settings'
+
+const API_BASE = backendUrl()
 
 function mimeToExt(mimeType: string): string {
   if (mimeType.startsWith('audio/webm')) return 'webm'
