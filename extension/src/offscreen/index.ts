@@ -65,22 +65,31 @@ async function startCapture(msg: {
   const recorder = new MediaRecorder(dest.stream, { mimeType: MIME_TYPE })
   const chunks: Blob[] = []
 
-  recorder.ondataavailable = (e) => {
-    if (e.data.size > 0) chunks.push(e.data)
-  }
-
-  recorder.onstop = async () => {
+  // Salva o que já foi gravado no IndexedDB. Chamado periodicamente (não só no
+  // fim): se o service worker do MV3 morrer e o stop nunca chegar, a gravação
+  // NÃO se perde — fica salva até o último flush e aparece em "Minhas Reuniões".
+  async function flush(final: boolean): Promise<void> {
+    const blob = new Blob(chunks, { type: MIME_TYPE })
+    if (blob.size === 0) return
     try {
-      const blob = new Blob(chunks, { type: MIME_TYPE })
       const rec = buildRecording(msg.recId, msg.tabUrl, msg.startedAt, blob, MIME_TYPE)
       await saveRecording(rec)
-      console.log('[offscreen] gravação salva', msg.recId, blob.size, 'bytes')
-      chrome.runtime.sendMessage({ type: 'RECORDING_SAVED', recId: msg.recId })
+      console.log('[offscreen] gravação salva', msg.recId, blob.size, 'bytes', final ? '(final)' : '(parcial)')
+      if (final) chrome.runtime.sendMessage({ type: 'RECORDING_SAVED', recId: msg.recId })
     } catch (err) {
       console.error('[offscreen] falha ao salvar:', err)
-      chrome.runtime.sendMessage({ type: 'RECORDING_ERROR', error: String(err) })
+      if (final) chrome.runtime.sendMessage({ type: 'RECORDING_ERROR', error: String(err) })
     }
   }
+
+  const FLUSH_EVERY = 4 // ~20 s (chunk a cada 5 s) — perde no máximo ~20 s num crash
+
+  recorder.ondataavailable = (e) => {
+    if (e.data.size > 0) chunks.push(e.data)
+    if (chunks.length % FLUSH_EVERY === 0) void flush(false)
+  }
+
+  recorder.onstop = () => { void flush(true) }
 
   session = { recorder, recId: msg.recId, tabUrl: msg.tabUrl, startedAt: msg.startedAt, chunks }
   recorder.start(5000) // chunk a cada 5 s
