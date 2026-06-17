@@ -33,16 +33,6 @@ export function nextSpeakerId(speakers: string[]): string {
   return `SPEAKER_${String(next).padStart(2, '0')}`
 }
 
-/** Ids dos segmentos do turno que começa em `idx` (mesmo falante em sequência). */
-function turnSegmentIds(segments: Segment[], idx: number): number[] {
-  const sp = segments[idx].speaker
-  const ids: number[] = []
-  for (let j = idx; j < segments.length && segments[j].speaker === sp; j++) {
-    ids.push(segments[j].id)
-  }
-  return ids
-}
-
 export default function TranscriptView({
   segments, speakerNames, activeSeg, onSegClick, speakers = [], onReassign,
 }: Props) {
@@ -59,17 +49,18 @@ export default function TranscriptView({
             onKeyDown={(e) => e.key === 'Enter' && onSegClick(seg)}
           >
             <span className="ts">{formatTime(seg.start)}</span>
-            {onReassign && speakerChanged ? (
+            {onReassign ? (
+              // Reatribuição POR LINHA: a diarização às vezes funde dois
+              // falantes num bloco; cada fala pode ser corrigida individualmente.
               <select
                 className="speaker speaker-select"
-                aria-label="Reatribuir falante deste turno"
+                aria-label="Reatribuir falante desta fala"
                 value={seg.speaker ?? '__unknown__'}
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => {
                   e.stopPropagation()
-                  const ids = turnSegmentIds(segments, idx)
                   const v = e.target.value
-                  onReassign(ids, v === '__new__' ? nextSpeakerId(speakers) : v)
+                  onReassign([seg.id], v === '__new__' ? nextSpeakerId(speakers) : v)
                 }}
               >
                 {seg.speaker == null && <option value="__unknown__">Desconhecido</option>}

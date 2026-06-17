@@ -41,24 +41,25 @@ describe('nextSpeakerId', () => {
 describe('TranscriptView reatribuição (opt-in)', () => {
   const segs: Segment[] = result.segments
 
-  it('mostra o select de falante quando onReassign é passado', () => {
+  it('mostra um select de falante por fala quando onReassign é passado', () => {
     render(
       <TranscriptView segments={segs} speakerNames={{}} activeSeg={null}
         onSegClick={() => {}} speakers={['SPEAKER_00', 'SPEAKER_01']} onReassign={() => {}} />,
     )
-    expect(screen.getAllByRole('combobox', { name: /reatribuir falante/i }).length).toBe(2)
+    // um select por linha (permite corrigir uma fala isolada dentro de um bloco)
+    expect(screen.getAllByRole('combobox', { name: /reatribuir falante/i }).length).toBe(3)
   })
 
-  it('reatribui o turno inteiro (segmentos consecutivos do mesmo falante)', () => {
+  it('reatribui apenas a fala (segmento) escolhida', () => {
     const onReassign = vi.fn()
     render(
       <TranscriptView segments={segs} speakerNames={{}} activeSeg={null}
         onSegClick={() => {}} speakers={['SPEAKER_00', 'SPEAKER_01']} onReassign={onReassign} />,
     )
-    // 1º select = turno do SPEAKER_00 (segmentos 0 e 1)
-    const firstSelect = screen.getAllByRole('combobox')[0]
-    fireEvent.change(firstSelect, { target: { value: 'SPEAKER_01' } })
-    expect(onReassign).toHaveBeenCalledWith([0, 1], 'SPEAKER_01')
+    // 2º select = segmento 1 (mesmo bloco do SPEAKER_00, mas corrigível sozinho)
+    const segundo = screen.getAllByRole('combobox')[1]
+    fireEvent.change(segundo, { target: { value: 'SPEAKER_01' } })
+    expect(onReassign).toHaveBeenCalledWith([1], 'SPEAKER_01')
   })
 
   it('sem onReassign mantém o rótulo de texto (compatibilidade)', () => {
