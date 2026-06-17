@@ -239,6 +239,19 @@ button:hover { background: var(--bg); border-color: #c4c9d2; }
   text-overflow: ellipsis;
 }
 
+/* Seletor de reatribuição de falante (substitui o rótulo no início do turno) */
+.speaker-select {
+  font: 700 0.78rem system-ui, sans-serif;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 0 2px;
+  max-width: 108px;
+  cursor: pointer;
+}
+.speaker-select:hover { border-color: #c4c9d2; background: #fff; }
+
 /* Texto da fala */
 .text { color: var(--text); }
 

@@ -19,11 +19,25 @@ export function useTranscriptState() {
     setMode('final')
   }, [])
 
+  // Reatribui o falante de um conjunto de segmentos (correção manual). Recalcula
+  // a lista de falantes (some quem ficou sem fala, entra o falante novo).
+  const reassign = useCallback((segmentIds: number[], speakerId: string) => {
+    setFinalResult((prev) => {
+      if (!prev) return prev
+      const ids = new Set(segmentIds)
+      const segments = prev.segments.map((s) =>
+        ids.has(s.id) ? { ...s, speaker: speakerId } : s,
+      )
+      const speakers = [...new Set(segments.map((s) => s.speaker).filter((s): s is string => !!s))]
+      return { ...prev, segments, speakers }
+    })
+  }, [])
+
   const displaySegments = mode === 'final' && finalResult
     ? finalResult.segments
     : previewSegments
 
   const speakers = mode === 'final' && finalResult ? finalResult.speakers : []
 
-  return { mode, displaySegments, speakers, addChunk, setFinal }
+  return { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign }
 }

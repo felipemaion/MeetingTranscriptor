@@ -39,7 +39,7 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const { names, rename } = useSpeakerNames(recId)
   const { status, progress, stage, result, error: txError, transcribe } = useTranscribe()
-  const { mode, displaySegments, speakers, addChunk, setFinal } = useTranscriptState()
+  const { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign } = useTranscriptState()
   const { status: summaryStatus, markdown, error: summaryError, generate: generateSummary, restore: restoreSummary } = useSummary()
   const [title, setTitle] = useState('')
 
@@ -88,10 +88,11 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
     if (result && mode !== 'final') setFinal(result)
   }, [result, mode, setFinal])
 
-  // Persiste a transcrição recém-gerada (não a restaurada: aí `result` é null).
+  // Persiste a transcrição final sempre que muda (passe novo OU correção manual
+  // de falante). Na restauração regrava o mesmo conteúdo — idempotente.
   useEffect(() => {
-    if (result) patchRecording(recId, { transcript: result }).catch(() => {})
-  }, [result, recId])
+    if (finalResult) patchRecording(recId, { transcript: finalResult }).catch(() => {})
+  }, [finalResult, recId])
 
   // Persiste a ata quando o backend devolve (ou ao restaurar — idempotente).
   useEffect(() => {
@@ -177,6 +178,8 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
             speakerNames={names}
             activeSeg={activeSeg}
             onSegClick={seekTo}
+            speakers={uniqueSpeakers}
+            onReassign={mode === 'final' ? reassign : undefined}
           />
 
           {mode === 'final' && (
