@@ -132,6 +132,10 @@ body {
 
 .audio-actions { display: flex; gap: 8px; margin-bottom: 14px; }
 
+.transcribe-start { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.speaker-hint { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--muted); }
+.speaker-hint input { width: 64px; padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 6px; }
+
 .btn-danger { color: var(--danger); border-color: #f3c2c2; }
 .btn-danger:hover { background: #fef2f2; border-color: var(--danger); }
 

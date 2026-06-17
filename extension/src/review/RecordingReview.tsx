@@ -34,6 +34,13 @@ function slugify(s: string): string {
   return s.replace(/[^\p{L}\p{N}_-]+/gu, '_').replace(/^_+|_+$/g, '') || 'reuniao'
 }
 
+/** Converte o campo "nº de falantes" em min/max (exato) para a diarização. */
+export function speakerHintOptions(hint: string): { minSpeakers?: number; maxSpeakers?: number } {
+  const n = parseInt(hint, 10)
+  if (!Number.isInteger(n) || n < 1) return {}
+  return { minSpeakers: n, maxSpeakers: n }
+}
+
 export default function RecordingReview({ recId, onChanged, onDeleted }: Props) {
   const { recording, audioUrl, loading: recLoading, error: recError } = useRecording(recId)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -42,6 +49,7 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
   const { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign } = useTranscriptState()
   const { status: summaryStatus, markdown, error: summaryError, generate: generateSummary, restore: restoreSummary } = useSummary()
   const [title, setTitle] = useState('')
+  const [speakerHint, setSpeakerHint] = useState('')
 
   useEffect(() => { if (recording) setTitle(recording.title) }, [recording])
 
@@ -141,7 +149,23 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
       </div>
 
       {status === 'idle' && mode === 'idle' && (
-        <button onClick={() => transcribe(recording.blob)}>Transcrever</button>
+        <div className="transcribe-start">
+          <label className="speaker-hint">
+            Nº de falantes (opcional):
+            <input
+              type="number"
+              min={1}
+              max={20}
+              value={speakerHint}
+              onChange={(e) => setSpeakerHint(e.target.value)}
+              placeholder="auto"
+              aria-label="Número de falantes (opcional)"
+            />
+          </label>
+          <button onClick={() => transcribe(recording.blob, speakerHintOptions(speakerHint))}>
+            Transcrever
+          </button>
+        </div>
       )}
 
       {status === 'running' && (

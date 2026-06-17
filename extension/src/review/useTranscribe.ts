@@ -7,6 +7,12 @@ type Status = 'idle' | 'running' | 'done' | 'error'
 
 export type TranscribeResult = Transcript
 
+export interface TranscribeOptions {
+  language?: string
+  minSpeakers?: number
+  maxSpeakers?: number
+}
+
 export function useTranscribe() {
   const [status, setStatus] = useState<Status>('idle')
   const [progress, setProgress] = useState(0)
@@ -16,14 +22,16 @@ export function useTranscribe() {
   const [error, setError] = useState<string | null>(null)
   const esRef = useRef<EventSource | null>(null)
 
-  const transcribe = useCallback(async (blob: Blob, language?: string) => {
+  const transcribe = useCallback(async (blob: Blob, opts: TranscribeOptions = {}) => {
     setStatus('running')
     setProgress(0)
     setError(null)
 
     const form = new FormData()
     form.append('file', blob, 'recording.webm')
-    if (language) form.append('language', language)
+    if (opts.language) form.append('language', opts.language)
+    if (opts.minSpeakers != null) form.append('min_speakers', String(opts.minSpeakers))
+    if (opts.maxSpeakers != null) form.append('max_speakers', String(opts.maxSpeakers))
 
     let id: string
     try {
