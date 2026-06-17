@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, field_validator
 
+from server.audio import normalizar_audio
 from server.jobs import FilaJobs
 from transcrever.transcriber import OpcoesTranscricao, ResultadoTranscricao, Transcritor
 
@@ -64,7 +65,10 @@ async def transcribe(
     if max_speakers is not None:
         opcoes_dict["falantes_max"] = max_speakers
 
-    job_id = fila.submeter(Path(tmp.name), opcoes_dict)
+    # Normaliza o volume antes de transcrever/diarizar (ajuda áudio baixo).
+    caminho = normalizar_audio(Path(tmp.name))
+
+    job_id = fila.submeter(caminho, opcoes_dict)
     return JSONResponse(status_code=202, content={"job_id": job_id})
 
 
