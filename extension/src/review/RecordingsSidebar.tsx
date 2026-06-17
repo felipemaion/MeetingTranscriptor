@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { listRecordings } from './storage'
 import type { RecordingMeta } from './storage'
 import { buildBackup, importBackup } from './backup'
+import { importAudioRecording } from './audioImport'
 
 interface Props {
   selectedId: string | null
@@ -23,6 +24,7 @@ export default function RecordingsSidebar({ selectedId, onSelect }: Props) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const audioInputRef = useRef<HTMLInputElement | null>(null)
 
   function load() {
     return listRecordings()
@@ -61,6 +63,19 @@ export default function RecordingsSidebar({ selectedId, onSelect }: Props) {
     }
   }
 
+  async function handleImportAudio(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      const id = await importAudioRecording(file)
+      await load()
+      onSelect(id) // abre a reunião importada (pronta para transcrever)
+    } catch (err) {
+      alert(`Falha ao importar áudio: ${(err as Error).message}`)
+    }
+  }
+
   if (loading) return (
     <nav className="sidebar" aria-label="Gravações" aria-busy="true">
       <p>Carregando…</p>
@@ -86,6 +101,17 @@ export default function RecordingsSidebar({ selectedId, onSelect }: Props) {
           aria-label="Importar backup"
           style={{ display: 'none' }}
           onChange={handleImport}
+        />
+      </div>
+      <div className="sidebar-actions">
+        <button onClick={() => audioInputRef.current?.click()}>➕ Importar áudio</button>
+        <input
+          ref={audioInputRef}
+          type="file"
+          accept="audio/*,video/mp4,.m4a,.mp3,.wav,.ogg,.webm,.aac,.flac"
+          aria-label="Importar arquivo de áudio"
+          style={{ display: 'none' }}
+          onChange={handleImportAudio}
         />
       </div>
       <ul>
