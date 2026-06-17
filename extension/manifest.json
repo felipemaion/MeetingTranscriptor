@@ -39,7 +39,7 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["src/offscreen/offscreen.html", "src/review/index.html"],
+      "resources": ["src/offscreen/offscreen.html", "src/review/index.html", "src/settings/index.html"],
       "matches": ["<all_urls>"]
     }
   ],

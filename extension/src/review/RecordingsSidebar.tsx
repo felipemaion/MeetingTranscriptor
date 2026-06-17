@@ -98,7 +98,10 @@ export default function RecordingsSidebar({ selectedId, onSelect }: Props) {
 
   return (
     <nav className="sidebar" aria-label="Gravações">
-      <h1 className="sidebar-title">Minhas Reuniões</h1>
+      <h1 className="sidebar-title">
+        Minhas Reuniões
+        <a className="sidebar-gear" href="../settings/index.html" title="Configurações" aria-label="Configurações">⚙️</a>
+      </h1>
       <div className="sidebar-actions">
         <button onClick={handleExport}>⬇ Backup</button>
         <button onClick={() => fileInputRef.current?.click()}>⬆ Importar</button>

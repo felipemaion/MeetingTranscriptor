@@ -17,6 +17,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         review: resolve(__dirname, 'src/review/index.html'),
+        settings: resolve(__dirname, 'src/settings/index.html'),
         offscreen: resolve(__dirname, 'src/offscreen/offscreen.html'),
         permission: resolve(__dirname, 'src/permission/index.html'),
       },

@@ -44,6 +44,12 @@ function init(): void {
     openMeetingsPage(chrome)
   })
 
+  const linkSettings = document.getElementById('link-settings') as HTMLAnchorElement
+  linkSettings.addEventListener('click', (e) => {
+    e.preventDefault()
+    chrome.tabs.create({ url: chrome.runtime.getURL('src/settings/index.html') })
+  })
+
   btnRecord.addEventListener('click', async () => {
     const tab = await activeTab()
     if (!tab?.id || !tab.url) return
