@@ -76,6 +76,18 @@ export function createHandlers(
     }
   }
 
+  // Fecha o offscreen se existir: destrói o documento e LIBERA qualquer captura
+  // de aba pendente (sessão órfã que não parou). Sem isso, getMediaStreamId
+  // falha com "Cannot capture a tab with an active stream".
+  async function closeExistingOffscreen(): Promise<void> {
+    try {
+      const contexts = await cr.runtime.getContexts({
+        contextTypes: ['OFFSCREEN_DOCUMENT'] as chrome.runtime.ContextType[],
+      })
+      if (contexts.length > 0) await cr.offscreen.closeDocument()
+    } catch { /* nenhum offscreen para fechar */ }
+  }
+
   async function stopActiveRecording(): Promise<void> {
     const { tab } = await getRecordingState()
     if (tab != null) notifyTab(tab, { type: 'STOP_INDICATOR' })
@@ -118,17 +130,18 @@ export function createHandlers(
       const tabUrl = msg.tabUrl as string
       setRecordingState(tabId, isMeetingUrl(tabUrl))
       clearBadge(cr)
-      await ensureOffscreen()
+      // Encerra qualquer offscreen anterior ANTES de pedir o streamId: libera
+      // captura órfã que estaria segurando a aba ("active stream").
+      await closeExistingOffscreen()
       let streamId: string
       try {
         streamId = await cr.tabCapture.getMediaStreamId({ targetTabId: tabId })
       } catch {
-        // "Cannot capture a tab with an active stream": uma captura anterior não
-        // foi liberada. Manda o offscreen encerrar, espera liberar e tenta 1x.
-        await sendToOffscreen({ type: 'STOP_CAPTURE' }).catch(() => {})
+        // Ainda segurando? Espera o release propagar e tenta mais uma vez.
         await new Promise((r) => setTimeout(r, 500))
         streamId = await cr.tabCapture.getMediaStreamId({ targetTabId: tabId })
       }
+      await ensureOffscreen()
       await sendToOffscreen({
         type: 'START_CAPTURE',
         streamId,

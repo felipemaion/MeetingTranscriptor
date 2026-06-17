@@ -9,6 +9,7 @@ function makeMockChrome() {
     offscreen: {
       Reason: { USER_MEDIA: 'USER_MEDIA' },
       createDocument: vi.fn().mockResolvedValue(undefined),
+      closeDocument: vi.fn().mockResolvedValue(undefined),
     },
     runtime: {
       id: 'ext-id-123',
@@ -96,7 +97,17 @@ describe('createHandlers', () => {
     expect(sendResponse).toHaveBeenCalledWith({ isRecording: true })
   })
 
-  it('START_RECORDING se recupera de "active stream" (encerra e tenta de novo)', async () => {
+  it('START_RECORDING fecha um offscreen anterior antes de capturar', async () => {
+    const cr = makeMockChrome()
+    cr.runtime.getContexts.mockResolvedValue([{ contextType: 'OFFSCREEN_DOCUMENT' }])
+    const { handleMessage } = createHandlers(cr as unknown as typeof chrome)
+
+    await handleMessage({ type: 'START_RECORDING', tabId: 42, tabUrl: 'https://meet.google.com/abc' })
+
+    expect(cr.offscreen.closeDocument).toHaveBeenCalled()
+  })
+
+  it('START_RECORDING se recupera de "active stream" (tenta de novo)', async () => {
     vi.useFakeTimers()
     const cr = makeMockChrome()
     cr.tabCapture.getMediaStreamId
@@ -108,7 +119,6 @@ describe('createHandlers', () => {
     await vi.runAllTimersAsync()
     await p
 
-    expect(cr.runtime.sendMessage).toHaveBeenCalledWith({ type: 'STOP_CAPTURE' })
     expect(cr.runtime.sendMessage).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'START_CAPTURE', streamId: 'stream-xyz' }),
     )
