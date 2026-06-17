@@ -47,6 +47,9 @@ body {
   padding: 14px 16px 8px;
 }
 
+.sidebar-actions { display: flex; gap: 6px; padding: 0 12px 10px; }
+.sidebar-actions button { font-size: 0.76rem; padding: 4px 8px; flex: 1; }
+
 .sidebar ul { list-style: none; }
 
 .sidebar li { padding: 0 8px; }

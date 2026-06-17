@@ -215,6 +215,9 @@ Pedido após erro de identificação (gravação de áudio baixo).
       cria falante novo); recalcula a lista e persiste a transcrição. TDD.
 - [x] U20. Campo "Nº de falantes" antes de transcrever → min/max na diarização
       (`/api/transcribe`). TDD.
+- [x] U21. Backup: exportar TODAS as reuniões (áudio+transcrição+ata+nomes) num
+      `.json` e importar/restaurar (`getAllRecordings` + base64). Botões na
+      sidebar. TDD do round-trip export/import.
 
 ## backend (branch `agent/backend`)
 - [x] B9. Normaliza o volume (ffmpeg loudnorm → wav 16k mono) antes de

@@ -60,6 +60,17 @@ No Chrome: `chrome://extensions` → ativar **Modo do desenvolvedor** →
   (loudnorm) antes de processar. Ainda assim, a fonte importa — capture de uma
   aba do Chrome (Meet/Teams/Zoom), não de apps nativos.
 
+### Backup (não perca suas reuniões)
+
+Na barra **Minhas Reuniões**: **⬇ Backup** baixa um arquivo `.json` com TODAS as
+reuniões (áudio + transcrição + ata + nomes); **⬆ Importar** restaura esse
+arquivo em qualquer máquina/instalação. Faça um backup antes de trocar de
+máquina ou de mexer na extensão.
+
+> Recarregar a extensão (botão ↻) **não apaga** nada — os dados ficam no
+> IndexedDB do Chrome. Você só perde acesso se o **ID da extensão mudar** (ao
+> carregar de uma pasta diferente). Carregue sempre de `extension/dist`.
+
 ### Biblioteca de reuniões (persistência)
 
 - Ícone → **📁 Minhas Reuniões** abre a lista de todas as gravações.

@@ -49,6 +49,16 @@ export async function listRecordings(): Promise<RecordingMeta[]> {
   })
 }
 
+/** Todas as gravações COM o blob (usado pelo backup/exportação). */
+export async function getAllRecordings(): Promise<Recording[]> {
+  const db = await openDB()
+  return new Promise((resolve, reject) => {
+    const req = db.transaction(STORE, 'readonly').objectStore(STORE).getAll()
+    req.onsuccess = () => resolve(req.result as Recording[])
+    req.onerror = () => reject(req.error)
+  })
+}
+
 export async function saveRecording(rec: Recording): Promise<void> {
   const db = await openDB()
   return new Promise((resolve, reject) => {
