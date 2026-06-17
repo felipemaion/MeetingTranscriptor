@@ -59,6 +59,15 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
     onChanged?.()
   }
 
+  function handleTranscribe() {
+    if (!recording) return
+    if (mode === 'final' &&
+        !window.confirm('Refazer a transcrição? As correções manuais de falante serão substituídas.')) {
+      return
+    }
+    transcribe(recording.blob, speakerHintOptions(speakerHint))
+  }
+
   function downloadAudio() {
     if (!recording) return
     const url = URL.createObjectURL(recording.blob)
@@ -92,9 +101,11 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
     if (recording?.summary) restoreSummary(recording.summary)
   }, [recording, restoreSummary])
 
+  // Aplica o resultado da transcrição (inclusive ao "Transcrever novamente",
+  // quando já estamos em 'final' — o novo passe substitui o anterior).
   useEffect(() => {
-    if (result && mode !== 'final') setFinal(result)
-  }, [result, mode, setFinal])
+    if (result) setFinal(result)
+  }, [result, setFinal])
 
   // Persiste a transcrição final sempre que muda (passe novo OU correção manual
   // de falante). Na restauração regrava o mesmo conteúdo — idempotente.
@@ -148,7 +159,7 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
         <button className="btn-danger" onClick={handleDelete}>🗑 Apagar reunião</button>
       </div>
 
-      {status === 'idle' && mode === 'idle' && (
+      {status !== 'running' && (
         <div className="transcribe-start">
           <label className="speaker-hint">
             Nº de falantes (opcional):
@@ -162,8 +173,8 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
               aria-label="Número de falantes (opcional)"
             />
           </label>
-          <button onClick={() => transcribe(recording.blob, speakerHintOptions(speakerHint))}>
-            Transcrever
+          <button onClick={handleTranscribe}>
+            {mode === 'final' ? 'Transcrever novamente' : 'Transcrever'}
           </button>
         </div>
       )}
