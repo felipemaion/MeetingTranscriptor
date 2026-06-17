@@ -262,6 +262,33 @@ button:hover { background: var(--bg); border-color: #c4c9d2; }
 /* Texto da fala */
 .text { color: var(--text); }
 
+/* === Seção sanfona (transcrição / ata) === */
+.collapsible {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-top: 16px;
+  overflow: hidden;
+}
+.collapsible-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 10px 14px;
+  background: #f9fafb;
+  border: none;
+  border-radius: 0;
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.collapsible-header:hover { background: #f3f4f6; }
+.collapsible-title { flex: 1; }
+.chevron { color: var(--muted); transition: transform 0.12s; display: inline-block; }
+.chevron.open { transform: rotate(90deg); }
+.collapsible-body { padding: 12px 14px; }
+
 /* === Ata da reunião === */
 .minutes-view {
   margin-top: 24px;
@@ -293,15 +320,19 @@ button:hover { background: var(--bg); border-color: #c4c9d2; }
 /* Loading inline */
 .summary-loading { font-size: 0.82rem; color: var(--muted); align-self: center; }
 
-/* === Print: mostra só a ata === */
+/* === Print: mostra só a ata (que agora fica dentro de uma sanfona) === */
 @media print {
   body { background: #fff; }
   .sidebar,
   .review-content > *:not(.recording-view),
-  .recording-view > *:not(.minutes-view) {
+  .recording-view > *:not(.ata-section) {
     display: none !important;
   }
   .recording-view { border: none; box-shadow: none; padding: 0; }
+  /* a seção da ata: sem moldura/cabeçalho e sempre visível ao imprimir */
+  .ata-section { border: none; border-radius: 0; }
+  .ata-section .collapsible-header { display: none !important; }
+  .ata-section .collapsible-body { display: block !important; padding: 0; }
   .minutes-view { border-top: none; padding-top: 0; }
   .minutes-content { border: none; padding: 0; }
   .minutes-actions { display: none !important; }

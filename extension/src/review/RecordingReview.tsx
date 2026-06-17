@@ -11,6 +11,7 @@ import SpeakerCount from './SpeakerCount'
 import SpeakerRenamer from './SpeakerRenamer'
 import TranscriptView from './TranscriptView'
 import MinutesView from './MinutesView'
+import CollapsibleSection from './CollapsibleSection'
 import { exportTxt, exportSrt, exportJson } from './export'
 import { patchRecording, deleteRecording } from './storage'
 import { clearSpeakerNames } from './useSpeakerNames'
@@ -192,6 +193,7 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
 
       {hasContent && (
         <>
+          <CollapsibleSection title="Transcrição">
           {mode === 'final' && uniqueSpeakers.length > 0 && (
             <>
               <SpeakerCount speakers={uniqueSpeakers} />
@@ -245,12 +247,17 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
               )}
             </div>
           )}
+          </CollapsibleSection>
 
           {summaryError && (
             <p role="alert" className="error">{summaryError}</p>
           )}
 
-          {markdown && <MinutesView markdown={markdown} />}
+          {markdown && (
+            <CollapsibleSection title="Ata" className="ata-section">
+              <MinutesView markdown={markdown} />
+            </CollapsibleSection>
+          )}
         </>
       )}
 
