@@ -206,5 +206,19 @@ voltar; baixar o áudio; renomear a reunião; review melhorada; link no popup.
       content_scripts consolidados num único entry; o content script (banner,
       indicador, detecção por DOM) voltou a rodar no Meet.
 
+# Fase 10 — Correção de falantes + qualidade da diarização
+
+Pedido após erro de identificação (gravação de áudio baixo).
+
+## review-ui (branch `agent/review-ui`)
+- [x] U19. Reatribuir falante por turno na transcrição (select por turno;
+      cria falante novo); recalcula a lista e persiste a transcrição. TDD.
+- [x] U20. Campo "Nº de falantes" antes de transcrever → min/max na diarização
+      (`/api/transcribe`). TDD.
+
+## backend (branch `agent/backend`)
+- [x] B9. Normaliza o volume (ffmpeg loudnorm → wav 16k mono) antes de
+      transcrever/diarizar; falha graciosa; `NORMALIZE_AUDIO=0` desliga. TDD.
+
 ## Fase 6 (opcional) — enrollment de voz
 - [ ] adiado. Não iniciar sem aval do orquestrador.

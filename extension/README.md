@@ -48,6 +48,18 @@ No Chrome: `chrome://extensions` → ativar **Modo do desenvolvedor** →
 5. Na revisão: **Transcrever** (passe final diarizado), renomear falantes,
    clicar numa fala para tocar o trecho, **Gerar ata**, exportar.
 
+### Identificação de falantes errada?
+
+- **Antes de transcrever**, preencha **"Nº de falantes"** se você sabe quantas
+  pessoas falam — melhora bastante a diarização.
+- **Depois**, corrija na tela: o início de cada turno tem um **seletor de
+  falante** — troque quem falou (reatribui o turno inteiro) ou escolha
+  **"+ Novo falante"** para separar pessoas que foram fundidas. As correções
+  são salvas e refletem na ata/exportações.
+- Áudio baixo atrapalha a diarização; o backend já **normaliza o volume**
+  (loudnorm) antes de processar. Ainda assim, a fonte importa — capture de uma
+  aba do Chrome (Meet/Teams/Zoom), não de apps nativos.
+
 ### Biblioteca de reuniões (persistência)
 
 - Ícone → **📁 Minhas Reuniões** abre a lista de todas as gravações.
