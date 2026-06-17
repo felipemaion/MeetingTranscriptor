@@ -63,6 +63,33 @@ describe('useTranscribe', () => {
     expect(result.current.progress).toBe(0.5)
   })
 
+  it('resume reconecta a um job em andamento', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ status: 'running', stage: 'transcribe', progress: 0.4 }),
+    }))
+    const { result } = renderHook(() => useTranscribe())
+
+    let ok: boolean | undefined
+    await act(async () => { ok = await result.current.resume('job-existente') })
+
+    expect(ok).toBe(true)
+    expect(result.current.status).toBe('running')
+    expect(result.current.jobId).toBe('job-existente')
+    expect(capturedES).not.toBeNull() // anexou o SSE
+  })
+
+  it('resume devolve false quando o job não existe mais', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({ ok: false, status: 404 }))
+    const { result } = renderHook(() => useTranscribe())
+
+    let ok: boolean | undefined
+    await act(async () => { ok = await result.current.resume('job-sumido') })
+
+    expect(ok).toBe(false)
+    expect(result.current.status).toBe('idle')
+  })
+
   it('define status done quando progresso = 1', async () => {
     stubFetchJobId()
     const blob = new Blob(['audio'], { type: 'audio/webm' })

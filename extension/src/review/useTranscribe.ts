@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Transcript } from './types'
 
 const API = 'http://127.0.0.1:8765'
@@ -21,6 +21,71 @@ export function useTranscribe() {
   const [result, setResult] = useState<TranscribeResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const esRef = useRef<EventSource | null>(null)
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  function cleanup() {
+    esRef.current?.close()
+    esRef.current = null
+    if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null }
+  }
+
+  // Fecha conexões ao desmontar (ex.: trocar de reunião) para não vazar.
+  useEffect(() => cleanup, [])
+
+  const fetchResult = useCallback(async (id: string) => {
+    try {
+      const res = await fetch(`${API}/api/jobs/${id}/result`)
+      if (!res.ok) throw new Error('Erro ao buscar resultado')
+      setResult(await res.json())
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }, [])
+
+  const pollJob = useCallback((id: string) => {
+    cleanup()
+    intervalRef.current = setInterval(async () => {
+      try {
+        const res = await fetch(`${API}/api/jobs/${id}`)
+        if (res.status === 404) {
+          cleanup(); setStatus('error'); setError('Job não encontrado')
+          return
+        }
+        if (!res.ok) return
+        const job = await res.json()
+        setStage(job.stage ?? null)
+        setProgress(job.progress ?? 0)
+        if (job.status === 'done') {
+          cleanup(); setStatus('done'); fetchResult(id)
+        } else if (job.status === 'error') {
+          cleanup(); setStatus('error'); setError(job.error ?? 'Erro na transcrição')
+        }
+      } catch {
+        /* mantém o polling — pode ser blip momentâneo */
+      }
+    }, 2000)
+  }, [fetchResult])
+
+  // Acompanha um job existente: SSE com fallback de polling.
+  const attach = useCallback((id: string) => {
+    cleanup()
+    setStatus('running')
+    setJobId(id)
+    const es = new EventSource(`${API}/api/jobs/${id}/events`)
+    esRef.current = es
+    es.onmessage = (e) => {
+      const { stage: s, progress: p } = JSON.parse(e.data)
+      setStage(s)
+      setProgress(p)
+      if (p >= 1 || s === 'done') {
+        cleanup()
+        setStatus('done')
+        fetchResult(id)
+      }
+    }
+    // SSE pode cair em jobs longos (sem ser fatal). Caímos para POLLING.
+    es.onerror = () => pollJob(id)
+  }, [fetchResult, pollJob])
 
   const transcribe = useCallback(async (blob: Blob, opts: TranscribeOptions = {}) => {
     setStatus('running')
@@ -33,71 +98,39 @@ export function useTranscribe() {
     if (opts.minSpeakers != null) form.append('min_speakers', String(opts.minSpeakers))
     if (opts.maxSpeakers != null) form.append('max_speakers', String(opts.maxSpeakers))
 
-    let id: string
     try {
       const res = await fetch(`${API}/api/transcribe`, { method: 'POST', body: form })
       if (!res.ok) throw new Error((await res.json()).error ?? 'Erro ao iniciar transcrição')
       const data = await res.json()
-      id = data.job_id
-      setJobId(id)
+      attach(data.job_id)
     } catch (e) {
       setStatus('error')
       setError((e as Error).message)
-      return
     }
+  }, [attach])
 
-    const es = new EventSource(`${API}/api/jobs/${id}/events`)
-    esRef.current = es
-    es.onmessage = (e) => {
-      const { stage: s, progress: p } = JSON.parse(e.data)
-      setStage(s)
-      setProgress(p)
-      if (p >= 1 || s === 'done') {
-        es.close()
-        setStatus('done')
-        fetchResult(id)
-      }
-    }
-    // SSE pode cair em jobs longos (sem ser fatal: o backend continua). Em vez
-    // de falhar, caímos para POLLING do job até concluir e buscamos o resultado.
-    es.onerror = () => {
-      es.close()
-      pollJob(id)
-    }
-  }, [])
-
-  function pollJob(id: string) {
-    const interval = setInterval(async () => {
-      try {
-        const res = await fetch(`${API}/api/jobs/${id}`)
-        if (!res.ok) return
-        const job = await res.json()
-        setStage(job.stage ?? null)
-        setProgress(job.progress ?? 0)
-        if (job.status === 'done') {
-          clearInterval(interval)
-          setStatus('done')
-          fetchResult(id)
-        } else if (job.status === 'error') {
-          clearInterval(interval)
-          setStatus('error')
-          setError(job.error ?? 'Erro na transcrição')
-        }
-      } catch {
-        /* mantém o polling — pode ser blip momentâneo */
-      }
-    }, 2000)
-  }
-
-  async function fetchResult(id: string) {
+  // Reconecta a um job já iniciado (ao reabrir a reunião). Retorna false se o
+  // job não existe mais (servidor reiniciou) — aí o chamador limpa a referência.
+  const resume = useCallback(async (id: string): Promise<boolean> => {
+    setStatus('running')
+    setError(null)
+    setJobId(id)
+    let job: { status: string; stage?: string; progress?: number; error?: string }
     try {
-      const res = await fetch(`${API}/api/jobs/${id}/result`)
-      if (!res.ok) throw new Error('Erro ao buscar resultado')
-      setResult(await res.json())
-    } catch (e) {
-      setError((e as Error).message)
+      const res = await fetch(`${API}/api/jobs/${id}`)
+      if (!res.ok) throw new Error('not found')
+      job = await res.json()
+    } catch {
+      setStatus('idle') // job sumiu → permite transcrever de novo
+      return false
     }
-  }
+    setStage(job.stage ?? null)
+    setProgress(job.progress ?? 0)
+    if (job.status === 'done') { setStatus('done'); fetchResult(id) }
+    else if (job.status === 'error') { setStatus('error'); setError(job.error ?? 'Erro') }
+    else attach(id)
+    return true
+  }, [attach, fetchResult])
 
-  return { status, progress, stage, jobId, result, error, transcribe }
+  return { status, progress, stage, jobId, result, error, transcribe, resume }
 }

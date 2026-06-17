@@ -15,6 +15,7 @@ import CollapsibleSection from './CollapsibleSection'
 import { exportTxt, exportSrt, exportJson } from './export'
 import { patchRecording, deleteRecording } from './storage'
 import { clearSpeakerNames } from './useSpeakerNames'
+import { getJob, setJob, clearJob } from './transcribeJobs'
 
 interface Props {
   recId: string
@@ -46,7 +47,7 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
   const { recording, audioUrl, loading: recLoading, error: recError } = useRecording(recId)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const { names, rename } = useSpeakerNames(recId)
-  const { status, progress, stage, result, error: txError, transcribe } = useTranscribe()
+  const { status, progress, stage, jobId, result, error: txError, transcribe, resume } = useTranscribe()
   const { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign } = useTranscriptState()
   const { status: summaryStatus, markdown, error: summaryError, generate: generateSummary, restore: restoreSummary } = useSummary()
   const [title, setTitle] = useState('')
@@ -107,6 +108,20 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
   useEffect(() => {
     if (result) setFinal(result)
   }, [result, setFinal])
+
+  // Reconecta a uma transcrição em andamento ao reabrir a reunião (o job segue
+  // no backend mesmo trocando de reunião). Se o job sumiu, limpa a referência.
+  useEffect(() => {
+    if (!recording || recording.transcript || status !== 'idle') return
+    const saved = getJob(recId)
+    if (saved) resume(saved).then((ok) => { if (!ok) clearJob(recId) })
+  }, [recording, recId, status, resume])
+
+  // Persiste/limpa a referência do job para sobreviver à troca de reunião.
+  useEffect(() => { if (jobId) setJob(recId, jobId) }, [jobId, recId])
+  useEffect(() => {
+    if (status === 'done' || status === 'error') clearJob(recId)
+  }, [status, recId])
 
   // Persiste a transcrição final sempre que muda (passe novo OU correção manual
   // de falante). Na restauração regrava o mesmo conteúdo — idempotente.
