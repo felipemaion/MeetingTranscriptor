@@ -119,7 +119,16 @@ export function createHandlers(
       setRecordingState(tabId, isMeetingUrl(tabUrl))
       clearBadge(cr)
       await ensureOffscreen()
-      const streamId = await cr.tabCapture.getMediaStreamId({ targetTabId: tabId })
+      let streamId: string
+      try {
+        streamId = await cr.tabCapture.getMediaStreamId({ targetTabId: tabId })
+      } catch {
+        // "Cannot capture a tab with an active stream": uma captura anterior não
+        // foi liberada. Manda o offscreen encerrar, espera liberar e tenta 1x.
+        await sendToOffscreen({ type: 'STOP_CAPTURE' }).catch(() => {})
+        await new Promise((r) => setTimeout(r, 500))
+        streamId = await cr.tabCapture.getMediaStreamId({ targetTabId: tabId })
+      }
       await sendToOffscreen({
         type: 'START_CAPTURE',
         streamId,

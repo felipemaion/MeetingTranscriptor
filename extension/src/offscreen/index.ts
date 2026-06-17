@@ -6,10 +6,7 @@ const MIME_TYPE = 'audio/webm;codecs=opus'
 
 interface Session {
   recorder: MediaRecorder
-  recId: string
-  tabUrl: string
-  startedAt: number
-  chunks: Blob[]
+  release: () => void
 }
 
 let session: Session | null = null
@@ -33,6 +30,10 @@ async function startCapture(msg: {
   startedAt: number
 }): Promise<void> {
   console.log('[offscreen] startCapture', msg.recId)
+
+  // Encerra qualquer sessão anterior e LIBERA o stream da aba — senão o Chrome
+  // recusa: "Cannot capture a tab with an active stream".
+  if (session) stopCapture()
 
   // Áudio da aba (essencial).
   const tabStream = await getTabStream(msg.streamId)
@@ -89,19 +90,35 @@ async function startCapture(msg: {
     if (chunks.length % FLUSH_EVERY === 0) void flush(false)
   }
 
-  recorder.onstop = () => { void flush(true) }
+  // Libera o stream da aba + microfone e fecha o AudioContext. Essencial: sem
+  // isso a aba continua "em captura" e a próxima gravação falha.
+  const release = () => {
+    tabStream.getTracks().forEach((t) => t.stop())
+    micStream?.getTracks().forEach((t) => t.stop())
+    ctx.close().catch(() => { /* já fechado */ })
+  }
 
-  session = { recorder, recId: msg.recId, tabUrl: msg.tabUrl, startedAt: msg.startedAt, chunks }
+  recorder.onstop = async () => {
+    await flush(true)
+    release()
+    session = null
+  }
+
+  session = { recorder, release }
   recorder.start(5000) // chunk a cada 5 s
   console.log('[offscreen] MediaRecorder iniciado')
 }
 
 function stopCapture(): void {
-  if (session) {
-    session.recorder.stop() // dispara onstop (salva + avisa o SW)
-    session = null
-  } else {
+  if (!session) {
     console.warn('[offscreen] STOP_CAPTURE sem sessão ativa')
+    return
+  }
+  if (session.recorder.state !== 'inactive') {
+    session.recorder.stop() // dispara onstop: salva + libera streams + zera sessão
+  } else {
+    session.release()
+    session = null
   }
 }
 

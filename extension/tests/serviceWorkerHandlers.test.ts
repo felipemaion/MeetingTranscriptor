@@ -96,6 +96,25 @@ describe('createHandlers', () => {
     expect(sendResponse).toHaveBeenCalledWith({ isRecording: true })
   })
 
+  it('START_RECORDING se recupera de "active stream" (encerra e tenta de novo)', async () => {
+    vi.useFakeTimers()
+    const cr = makeMockChrome()
+    cr.tabCapture.getMediaStreamId
+      .mockRejectedValueOnce(new Error('Cannot capture a tab with an active stream'))
+      .mockResolvedValueOnce('stream-xyz')
+    const { handleMessage } = createHandlers(cr as unknown as typeof chrome)
+
+    const p = handleMessage({ type: 'START_RECORDING', tabId: 42, tabUrl: 'https://meet.google.com/abc' })
+    await vi.runAllTimersAsync()
+    await p
+
+    expect(cr.runtime.sendMessage).toHaveBeenCalledWith({ type: 'STOP_CAPTURE' })
+    expect(cr.runtime.sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'START_CAPTURE', streamId: 'stream-xyz' }),
+    )
+    vi.useRealTimers()
+  })
+
   it('START_RECORDING limpa o badge', async () => {
     const cr = makeMockChrome()
     const { handleMessage } = createHandlers(cr as unknown as typeof chrome)
