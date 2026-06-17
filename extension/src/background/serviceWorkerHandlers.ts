@@ -8,6 +8,37 @@ export function createHandlers(
   isMeetingUrl: (url: string) => boolean = () => false,
 ) {
   let currentRecordingTabId: number | null = null
+  // `tied` = a gravação está atrelada a uma aba de reunião suportada. Se NÃO
+  // estiver (ex.: gravação só do microfone numa aba qualquer, como WhatsApp), o
+  // auto-stop por eventos de aba é desligado — só para no STOP manual.
+  let currentMeetingTied = false
+  const STORAGE_KEY = 'recordingState'
+
+  // O service worker do MV3 é efêmero (morre após ~30 s ocioso). Persistimos o
+  // estado em chrome.storage.session para que, quando o SW reinicia (ex.:
+  // acordado por um evento de aba), o auto-stop/save ainda funcione — sem isso a
+  // gravação fica órfã e se perde.
+  function setRecordingState(id: number | null, tied: boolean): void {
+    currentRecordingTabId = id
+    currentMeetingTied = tied
+    try { cr.storage?.session?.set?.({ [STORAGE_KEY]: { tab: id, tied } }) } catch { /* storage indisponível */ }
+  }
+
+  async function getRecordingState(): Promise<{ tab: number | null; tied: boolean }> {
+    if (currentRecordingTabId != null) return { tab: currentRecordingTabId, tied: currentMeetingTied }
+    try {
+      const r = await cr.storage?.session?.get?.(STORAGE_KEY)
+      const s = r?.[STORAGE_KEY] as { tab?: unknown; tied?: unknown } | undefined
+      if (s && typeof s.tab === 'number') return { tab: s.tab, tied: !!s.tied }
+    } catch { /* storage indisponível */ }
+    return { tab: null, tied: false }
+  }
+
+  // Repõe o estado em memória a partir do storage (chamado ao subir o SW).
+  async function restoreState(): Promise<void> {
+    const s = await getRecordingState()
+    if (s.tab != null) { currentRecordingTabId = s.tab; currentMeetingTied = s.tied }
+  }
 
   // Envia ao content script sem estourar se ele não estiver presente naquela
   // aba ("Receiving end does not exist"). O indicador é cosmético e não-crítico.
@@ -46,22 +77,23 @@ export function createHandlers(
   }
 
   async function stopActiveRecording(): Promise<void> {
-    if (currentRecordingTabId != null) {
-      notifyTab(currentRecordingTabId, { type: 'STOP_INDICATOR' })
-    }
-    currentRecordingTabId = null
+    const { tab } = await getRecordingState()
+    if (tab != null) notifyTab(tab, { type: 'STOP_INDICATOR' })
+    setRecordingState(null, false)
     clearBadge(cr)
     await sendToOffscreen({ type: 'STOP_CAPTURE' })
   }
 
   function registerTabListeners(): void {
+    // Auto-stop por evento de aba só vale para gravação ATRELADA a uma reunião.
+    // Gravação só-microfone (tied=false) só para no STOP manual.
     cr.tabs.onRemoved.addListener(async (tabId) => {
-      if (tabId === currentRecordingTabId) {
-        await stopActiveRecording()
-      }
+      const { tab, tied } = await getRecordingState()
+      if (tied && tabId === tab) await stopActiveRecording()
     })
     cr.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
-      if (tabId !== currentRecordingTabId) return
+      const { tab, tied } = await getRecordingState()
+      if (!tied || tabId !== tab) return
       if (changeInfo.url !== undefined && !isMeetingUrl(changeInfo.url)) {
         await stopActiveRecording()
       }
@@ -84,7 +116,7 @@ export function createHandlers(
     if (msg.type === 'START_RECORDING') {
       const tabId = msg.tabId as number
       const tabUrl = msg.tabUrl as string
-      currentRecordingTabId = tabId
+      setRecordingState(tabId, isMeetingUrl(tabUrl))
       clearBadge(cr)
       await ensureOffscreen()
       const streamId = await cr.tabCapture.getMediaStreamId({ targetTabId: tabId })
@@ -99,8 +131,16 @@ export function createHandlers(
       return
     }
 
-    if (msg.type === 'STOP_RECORDING' || msg.type === 'CALL_ENDED') {
-      await stopActiveRecording()
+    if (msg.type === 'STOP_RECORDING') {
+      await stopActiveRecording() // manual: para sempre
+      return
+    }
+
+    if (msg.type === 'CALL_ENDED') {
+      // DOM detectou fim da reunião: só para se a gravação for de reunião
+      // (não interrompe uma gravação só-microfone por causa de outra aba).
+      const { tied } = await getRecordingState()
+      if (tied) await stopActiveRecording()
       return
     }
 
@@ -111,5 +151,10 @@ export function createHandlers(
     }
   }
 
-  return { handleMessage, registerTabListeners, getIsRecording: () => currentRecordingTabId != null }
+  return {
+    handleMessage,
+    registerTabListeners,
+    restoreState,
+    getIsRecording: () => currentRecordingTabId != null,
+  }
 }

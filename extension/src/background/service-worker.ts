@@ -2,8 +2,10 @@ import { createHandlers } from './serviceWorkerHandlers'
 import { updateMeetingBadge } from './badgeController'
 import { isSupportedMeetingUrl as isSupportedUrl } from '../shared/meetingUrl'
 
-const { handleMessage, registerTabListeners, getIsRecording } = createHandlers(chrome, isSupportedUrl)
+const { handleMessage, registerTabListeners, getIsRecording, restoreState } = createHandlers(chrome, isSupportedUrl)
 
+// Repõe o estado de gravação (se o SW reiniciou no meio de uma gravação).
+void restoreState()
 registerTabListeners()
 
 // Detecção de reunião por URL (robusta, independe de idioma/DOM): marca a aba

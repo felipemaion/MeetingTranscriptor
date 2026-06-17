@@ -238,4 +238,72 @@ describe('registerTabListeners', () => {
 
     expect(cr.runtime.sendMessage).not.toHaveBeenCalledWith({ type: 'STOP_CAPTURE' })
   })
+
+  // Gravação só-microfone (aba não é reunião): não pode parar por evento de aba.
+  it('gravação não-reunião NÃO para ao fechar a aba', async () => {
+    const { cr, onRemovedListeners } = makeChromeCaptureListeners()
+    const { handleMessage, registerTabListeners } = createHandlers(cr as unknown as typeof chrome, isMeetingUrl)
+
+    registerTabListeners()
+    await handleMessage({ type: 'START_RECORDING', tabId: 42, tabUrl: 'https://web.whatsapp.com/' })
+    cr.runtime.sendMessage.mockClear()
+
+    await onRemovedListeners[0](42)
+
+    expect(cr.runtime.sendMessage).not.toHaveBeenCalledWith({ type: 'STOP_CAPTURE' })
+  })
+
+  it('gravação não-reunião NÃO para ao navegar a aba', async () => {
+    const { cr, onUpdatedListeners } = makeChromeCaptureListeners()
+    const { handleMessage, registerTabListeners } = createHandlers(cr as unknown as typeof chrome, isMeetingUrl)
+
+    registerTabListeners()
+    await handleMessage({ type: 'START_RECORDING', tabId: 42, tabUrl: 'https://web.whatsapp.com/' })
+    cr.runtime.sendMessage.mockClear()
+
+    await onUpdatedListeners[0](42, { url: 'https://google.com' })
+
+    expect(cr.runtime.sendMessage).not.toHaveBeenCalledWith({ type: 'STOP_CAPTURE' })
+  })
+
+  it('gravação não-reunião AINDA para no STOP manual', async () => {
+    const { cr } = makeChromeCaptureListeners()
+    const { handleMessage } = createHandlers(cr as unknown as typeof chrome, isMeetingUrl)
+
+    await handleMessage({ type: 'START_RECORDING', tabId: 42, tabUrl: 'https://web.whatsapp.com/' })
+    cr.runtime.sendMessage.mockClear()
+
+    await handleMessage({ type: 'STOP_RECORDING' })
+
+    expect(cr.runtime.sendMessage).toHaveBeenCalledWith({ type: 'STOP_CAPTURE' })
+  })
+
+  // Persistência do estado entre reinícios do service worker (MV3 efêmero).
+  it('após reinício do SW, restaura o estado e ainda para a gravação de reunião', async () => {
+    const store: Record<string, unknown> = {}
+    const storage = {
+      session: {
+        get: vi.fn(async (k: string) => ({ [k]: store[k] })),
+        set: vi.fn(async (obj: Record<string, unknown>) => { Object.assign(store, obj) }),
+      },
+    }
+
+    // Instância A: inicia a gravação (persiste no storage)
+    const a = makeChromeCaptureListeners()
+    const crA = { ...a.cr, storage } as unknown as typeof chrome
+    const hA = createHandlers(crA, isMeetingUrl)
+    await hA.handleMessage({ type: 'START_RECORDING', tabId: 42, tabUrl: 'https://meet.google.com/abc' })
+
+    // Instância B: SW reiniciou (memória zerada), só o storage sobrevive
+    const b = makeChromeCaptureListeners()
+    const crB = { ...b.cr, storage } as unknown as typeof chrome
+    const hB = createHandlers(crB, isMeetingUrl)
+    hB.registerTabListeners()
+    await hB.restoreState()
+    b.cr.runtime.sendMessage.mockClear()
+
+    await b.onRemovedListeners[0](42)
+
+    expect(b.cr.runtime.sendMessage).toHaveBeenCalledWith({ type: 'STOP_CAPTURE' })
+  })
 })
