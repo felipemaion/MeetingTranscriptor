@@ -1,12 +1,38 @@
-import { useState } from 'react'
-import { getSettings, saveSettings, DEFAULT_SETTINGS } from '../shared/settings'
+import { useEffect, useState } from 'react'
+import { getSettings, saveSettings, backendUrl, DEFAULT_SETTINGS } from '../shared/settings'
 import type { AppSettings } from '../shared/settings'
 
 export default function SettingsApp() {
   const [s, setS] = useState<AppSettings>(getSettings)
+  // MAX_JOBS vive no backend (não no localStorage): lido/gravado via /api/config.
+  const [maxJobs, setMaxJobs] = useState<number | null>(null)
+  const [maxJobsErr, setMaxJobsErr] = useState(false)
 
   function update<K extends keyof AppSettings>(key: K, value: AppSettings[K]) {
     setS(saveSettings({ [key]: value } as Partial<AppSettings>))
+  }
+
+  useEffect(() => {
+    fetch(`${backendUrl()}/api/config`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => setMaxJobs(d.max_jobs))
+      .catch(() => setMaxJobsErr(true))
+  }, [])
+
+  async function updateMaxJobs(n: number) {
+    const v = Math.max(1, n)
+    setMaxJobs(v)
+    try {
+      const r = await fetch(`${backendUrl()}/api/config`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ max_jobs: v }),
+      })
+      if (r.ok) setMaxJobs((await r.json()).max_jobs)
+      else setMaxJobsErr(true)
+    } catch {
+      setMaxJobsErr(true)
+    }
   }
 
   return (
@@ -70,6 +96,26 @@ export default function SettingsApp() {
           aria-label="Ganho do microfone"
         />
         <small>Volume do seu microfone na mixagem (mais baixo reduz eco).</small>
+      </label>
+
+      <label className="setting">
+        <span>Transcrições em paralelo (MAX_JOBS)</span>
+        <input
+          type="number"
+          min={1}
+          max={8}
+          value={maxJobs ?? ''}
+          disabled={maxJobs === null}
+          onChange={(e) => updateMaxJobs(Number(e.target.value))}
+          aria-label="Transcrições em paralelo"
+        />
+        <small className="warn">
+          ⚠️ WhisperX é pesado (CPU + RAM): cada job carrega os modelos. Mais de 1
+          raramente acelera e pode estourar a memória — aumente só se tiver
+          núcleos/RAM sobrando. Recomendado: 1.
+        </small>
+        {maxJobs === null && !maxJobsErr && <small>Lendo do servidor…</small>}
+        {maxJobsErr && <small className="error">Servidor indisponível — não foi possível ler/gravar o MAX_JOBS.</small>}
       </label>
 
       <p className="settings-saved" role="status">As alterações são salvas automaticamente.</p>
