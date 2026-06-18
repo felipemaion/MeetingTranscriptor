@@ -34,10 +34,16 @@ uvicorn server.app:app --host 127.0.0.1 --port 8765 --reload
 
 ### Paralelismo (`MAX_JOBS`)
 
-Por padrão roda **1 transcrição por vez**. Para processar em paralelo, defina
-`MAX_JOBS` (ex.: `MAX_JOBS=2`). Cuidado: WhisperX é pesado em CPU e RAM (cada job
-carrega os modelos), então valores altos saturam a máquina e podem estourar a
-memória — aumente conforme os núcleos/RAM disponíveis.
+Por padrão roda **1 transcrição por vez**. Ajustável de 3 formas (precedência:
+arquivo > env > default):
+- **Tela de configurações** (⚙️) → "Transcrições em paralelo": grava via
+  `POST /api/config` e **persiste** em `~/.meetingtranscriptor/config.json`
+  (sobrevive a restart). Mudança vale em runtime, sem reiniciar.
+- **Env** `MAX_JOBS=2` (usado se não houver arquivo).
+
+Cuidado: WhisperX é pesado em CPU e RAM (cada job carrega os modelos), então
+valores altos saturam a máquina e podem estourar a memória — aumente conforme os
+núcleos/RAM disponíveis.
 
 ### POST /api/summary
 

@@ -30,11 +30,28 @@ def _criar_transcritor(opcoes_dict: dict) -> Transcritor:
     return Transcritor(opcoes)
 
 
-# MAX_JOBS controla quantas transcrições rodam em paralelo. Default 1: WhisperX
-# é pesado em CPU/RAM e paralelismo alto satura a máquina (cada job carrega os
-# modelos). Aumente com cautela conforme RAM/núcleos disponíveis.
-_MAX_JOBS = max(1, int(os.environ.get("MAX_JOBS", "1")))
-fila = FilaJobs(_criar_transcritor, max_workers=_MAX_JOBS)
+# MAX_JOBS = quantas transcrições rodam em paralelo. WhisperX é pesado em
+# CPU/RAM, então o default é 1. O valor é configurável em runtime pela tela de
+# configurações (POST /api/config) e persistido em arquivo (sobrevive a restart):
+# arquivo > env MAX_JOBS > 1.
+def _config_path() -> Path:
+    return Path(os.environ.get("MTT_CONFIG", str(Path.home() / ".meetingtranscriptor" / "config.json")))
+
+
+def _load_max_jobs() -> int:
+    try:
+        return max(1, int(json.loads(_config_path().read_text(encoding="utf-8"))["max_jobs"]))
+    except Exception:
+        return max(1, int(os.environ.get("MAX_JOBS", "1")))
+
+
+def _save_max_jobs(n: int) -> None:
+    path = _config_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"max_jobs": int(n)}), encoding="utf-8")
+
+
+fila = FilaJobs(_criar_transcritor, max_workers=_load_max_jobs())
 
 
 def transcrever_chunk(caminho_audio: Path) -> ResultadoTranscricao:
@@ -52,6 +69,29 @@ def health():
 def list_jobs():
     """Lista os jobs (para o site mostrar transcrições em andamento)."""
     return {"jobs": fila.listar()}
+
+
+class ConfigRequest(BaseModel):
+    max_jobs: int
+
+    @field_validator("max_jobs")
+    @classmethod
+    def pelo_menos_um(cls, v: int) -> int:
+        if v < 1:
+            raise ValueError("max_jobs deve ser >= 1")
+        return v
+
+
+@app.get("/api/config")
+def get_config():
+    return {"max_jobs": fila.max_workers}
+
+
+@app.post("/api/config")
+def set_config(req: ConfigRequest):
+    n = fila.set_max_workers(req.max_jobs)
+    _save_max_jobs(n)  # persiste p/ sobreviver a restart
+    return {"max_jobs": n}
 
 
 @app.post("/api/transcribe", status_code=202)

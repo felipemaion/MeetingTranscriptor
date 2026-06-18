@@ -32,6 +32,8 @@ Rótulo de exibição: `SPEAKER_00` → "Falante 1", `SPEAKER_01` → "Falante 2
 | GET | `/api/jobs/{id}/events` | **SSE**: eventos `{ "stage": "...", "message": "...", "progress": 0..1 }` até `done` |
 | GET | `/api/jobs/{id}/result` | `{ "duration": 2388.3, "language": "pt", "speakers": ["SPEAKER_00", ...], "segments": [<segmento>, ...] }` |
 | GET | `/api/jobs` | `{ "jobs": [{ "id", "status", "stage", "progress", "error" }, ...] }` — para a UI mostrar transcrições em andamento |
+| GET | `/api/config` | `{ "max_jobs": 1 }` — paralelismo atual |
+| POST | `/api/config` | `{ "max_jobs": 2 }` → ajusta em runtime e persiste; `< 1` → 422 |
 
 - CORS: liberar `chrome-extension://*` (e `http://localhost:*` em dev).
 - Erros: `4xx/5xx` com `{ "error": "<mensagem>" }`.

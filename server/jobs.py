@@ -61,7 +61,28 @@ class FilaJobs:
         self._criar_transcritor = criar_transcritor
         self._jobs: dict[str, Job] = {}
         self._lock = threading.Lock()
-        self._worker_lock = threading.Semaphore(max(1, max_workers))
+        # Gate de concorrência redimensionável em runtime (Semaphore não permite
+        # mudar o limite depois de criado).
+        self._cv = threading.Condition()
+        self._running = 0
+        self.max_workers = max(1, max_workers)
+
+    def set_max_workers(self, n: int) -> int:
+        with self._cv:
+            self.max_workers = max(1, int(n))
+            self._cv.notify_all()  # acorda jobs enfileirados se o limite subiu
+            return self.max_workers
+
+    def _acquire(self) -> None:
+        with self._cv:
+            while self._running >= self.max_workers:
+                self._cv.wait()
+            self._running += 1
+
+    def _release(self) -> None:
+        with self._cv:
+            self._running -= 1
+            self._cv.notify()
 
     def listar(self) -> list[dict]:
         with self._lock:
@@ -83,7 +104,8 @@ class FilaJobs:
         return self._jobs.get(job_id)
 
     def _executar(self, job: Job) -> None:
-        with self._worker_lock:
+        self._acquire()
+        try:
             job.status = "running"
             try:
                 transcritor = self._criar_transcritor(job.opcoes)
@@ -100,3 +122,5 @@ class FilaJobs:
                 job.status = "error"
                 job.error = str(exc)
                 job.emit("done", f"Erro: {exc}", job.progress)
+        finally:
+            self._release()
