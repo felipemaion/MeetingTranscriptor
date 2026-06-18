@@ -23,6 +23,17 @@ def test_post_transcribe_returns_202_with_job_id():
     assert "job_id" in response.json()
 
 
+def test_post_transcribe_liga_diarizacao_por_canal():
+    with patch("server.app.fila") as mock_fila:
+        mock_fila.submeter.return_value = "job-1"
+        client.post(
+            "/api/transcribe",
+            files={"file": ("audio.wav", io.BytesIO(_fake_audio_bytes()), "audio/wav")},
+        )
+    _caminho, opcoes = mock_fila.submeter.call_args.args
+    assert opcoes["diarizar_por_canal"] is True
+
+
 def test_post_transcribe_sem_arquivo_retorna_422():
     response = client.post("/api/transcribe")
     assert response.status_code == 422

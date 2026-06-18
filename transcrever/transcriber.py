@@ -34,6 +34,12 @@ class OpcoesTranscricao:
 
     # Diarização
     diarizar: bool = True
+    # Diarização por canal (sem ML): quando o áudio é estéreo, a extensão grava
+    # a aba no canal esquerdo e o microfone no direito — daí sabemos quem falou
+    # sem pyannote. Ligado pelo servidor (gravações da extensão); desligado por
+    # padrão para não dividir falantes errado em áudio estéreo genérico (CLI).
+    # Áudio mono cai sempre no pyannote.
+    diarizar_por_canal: bool = False
     falantes_min: Optional[int] = None
     falantes_max: Optional[int] = None
     hf_token: Optional[str] = None
@@ -159,6 +165,41 @@ class Transcritor:
         diarizado = False
         if opcoes.diarizar:
             _stage("diarize", "Identificando falantes...")
+
+        # ---------- 4a. Diarização por canal (estéreo, sem ML) ----------
+        # Gravações da extensão trazem aba (L) e microfone (R) em canais
+        # separados: a separação já existe, basta lê-la. Determinístico e sem
+        # token. Só roda se habilitado e se o áudio for de fato estéreo.
+        canais = None
+        if opcoes.diarizar and opcoes.diarizar_por_canal:
+            from .diarizacao_canais import (
+                SAMPLE_RATE,
+                atribuir_falantes_por_canal,
+                carregar_estereo,
+            )
+            canais = carregar_estereo(caminho_audio)
+            if canais is not None:
+                esquerdo, direito = canais
+                segmentos_res = result.get("segments", [])
+                rotulos = atribuir_falantes_por_canal(
+                    esquerdo, direito, SAMPLE_RATE, segmentos_res
+                )
+                for seg, rotulo in zip(segmentos_res, rotulos):
+                    seg["speaker"] = rotulo
+                    for palavra in seg.get("words", []) or []:
+                        palavra["speaker"] = rotulo
+                falantes_detectados = sorted({r for r in rotulos if r})
+                diarizado = bool(falantes_detectados)
+                if not diarizado:
+                    avisos.append(
+                        "Diarização por canal não atribuiu falantes (áudio em "
+                        "silêncio?)."
+                    )
+
+        # ---------- 4b. Diarização por ML (pyannote) ----------
+        # Usada quando a diarização por canal não se aplica (áudio mono) ou está
+        # desligada. `canais is not None` significa que o estéreo já resolveu.
+        if opcoes.diarizar and canais is None:
             # Ordem de precedência do token:
             #   1. opção explícita / flag
             #   2. variável de ambiente HF_TOKEN (.env)

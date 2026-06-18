@@ -107,7 +107,10 @@ async def transcribe(
     tmp.write(conteudo)
     tmp.flush()
 
-    opcoes_dict = {}
+    # Gravações da extensão trazem aba e microfone em canais separados; ligamos
+    # a diarização por canal (estéreo → quem falou sem pyannote). Áudio mono cai
+    # automaticamente no pyannote.
+    opcoes_dict = {"diarizar_por_canal": True}
     if language:
         opcoes_dict["idioma"] = language
     if min_speakers is not None:
