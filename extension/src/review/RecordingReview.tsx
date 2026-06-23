@@ -44,6 +44,21 @@ export function speakerHintOptions(hint: string): { minSpeakers?: number; maxSpe
   return { minSpeakers: n, maxSpeakers: n }
 }
 
+/**
+ * Lista de falantes para nomear: os detectados, completados até o nº que o
+ * usuário pediu. Se pedi 5 e a diarização achou só 2, ainda quero 5 campos
+ * (posso reatribuir falas manualmente aos slots vazios). Nunca corta os
+ * detectados. Ordena por número e remove duplicatas.
+ */
+export function falantesParaNomear(detectados: string[], nPedido: number): string[] {
+  const ids = new Set(detectados)
+  const alvo = Number.isInteger(nPedido) && nPedido > 0 ? nPedido : 0
+  for (let i = 0; i < alvo; i++) ids.add(`SPEAKER_${String(i).padStart(2, '0')}`)
+  return [...ids].sort(
+    (a, b) => parseInt(a.replace('SPEAKER_', ''), 10) - parseInt(b.replace('SPEAKER_', ''), 10),
+  )
+}
+
 export default function RecordingReview({ recId, onChanged, onDeleted }: Props) {
   const { recording, audioUrl, loading: recLoading, error: recError } = useRecording(recId)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -158,6 +173,8 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
   )
 
   const uniqueSpeakers = [...new Set(speakers)]
+  // Slots para nomear: detectados + completados até o nº que o usuário pediu.
+  const speakersParaNomear = falantesParaNomear(uniqueSpeakers, parseInt(speakerHint, 10))
   const hasContent = mode !== 'idle'
 
   return (
@@ -214,11 +231,11 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
       {hasContent && (
         <>
           <CollapsibleSection title="Transcrição">
-          {mode === 'final' && uniqueSpeakers.length > 0 && (
+          {mode === 'final' && speakersParaNomear.length > 0 && (
             <>
               <SpeakerCount speakers={uniqueSpeakers} />
               <section className="speaker-map">
-                {uniqueSpeakers.map((sid) => (
+                {speakersParaNomear.map((sid) => (
                   <SpeakerRenamer
                     key={sid}
                     speakerId={sid}
@@ -235,7 +252,7 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
             speakerNames={names}
             activeSeg={activeSeg}
             onSegClick={seekTo}
-            speakers={uniqueSpeakers}
+            speakers={speakersParaNomear}
             onReassign={mode === 'final' ? reassign : undefined}
           />
 
