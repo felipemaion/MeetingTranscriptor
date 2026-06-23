@@ -10,11 +10,39 @@ import pytest
 from transcrever.diarizacao_canais import (
     FALANTE_ABA,
     FALANTE_MIC,
+    MAX_FALANTES_POR_CANAL,
     atribuir_falantes_por_canal,
     carregar_estereo,
+    excede_capacidade_de_canais,
 )
 
 SR = 16000
+
+
+# ---------- excede_capacidade_de_canais (roteamento canal × pyannote) ----------
+
+def test_sem_dica_de_falantes_nao_excede():
+    # Sem pedido explícito, a diarização por canal (2 falantes) serve.
+    assert excede_capacidade_de_canais(None, None) is False
+
+
+def test_pedido_dentro_da_capacidade_nao_excede():
+    assert excede_capacidade_de_canais(2, 2) is False
+    assert excede_capacidade_de_canais(1, 1) is False
+
+
+def test_pedido_acima_de_dois_excede():
+    # Pedi 5 falantes: 2 canais não bastam → precisa de pyannote (voz).
+    assert excede_capacidade_de_canais(5, 5) is True
+
+
+def test_basta_um_dos_limites_acima_da_capacidade():
+    assert excede_capacidade_de_canais(None, 3) is True
+    assert excede_capacidade_de_canais(3, None) is True
+
+
+def test_constante_de_capacidade_e_dois():
+    assert MAX_FALANTES_POR_CANAL == 2
 
 
 def _seg(start: float, end: float) -> dict:

@@ -26,6 +26,26 @@ SAMPLE_RATE = 16000
 FALANTE_ABA = "SPEAKER_00"
 FALANTE_MIC = "SPEAKER_01"
 
+# A diarização por canal só sabe separar aba × microfone: no máximo 2 falantes.
+# Reuniões em grupo trazem vários participantes no MESMO canal (a aba), então
+# quando o usuário pede mais que isso precisamos de diarização por voz (pyannote).
+MAX_FALANTES_POR_CANAL = 2
+
+
+def excede_capacidade_de_canais(
+    falantes_min: Optional[int], falantes_max: Optional[int]
+) -> bool:
+    """Verdadeiro se o nº de falantes pedido passa do que os 2 canais separam.
+
+    A separação por canal só distingue aba (remotos) × microfone (você) = 2
+    falantes. Se o usuário sabe que há mais (ex.: 5 numa call em grupo), a
+    diarização por canal é insuficiente e o chamador deve recorrer ao pyannote.
+    """
+    return any(
+        n is not None and n > MAX_FALANTES_POR_CANAL
+        for n in (falantes_min, falantes_max)
+    )
+
 
 def carregar_estereo(
     caminho: Path,

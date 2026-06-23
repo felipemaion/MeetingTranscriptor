@@ -170,8 +170,18 @@ class Transcritor:
         # Gravações da extensão trazem aba (L) e microfone (R) em canais
         # separados: a separação já existe, basta lê-la. Determinístico e sem
         # token. Só roda se habilitado e se o áudio for de fato estéreo.
+        # Quando o usuário pede mais falantes do que os 2 canais separam (ex.: 5
+        # numa call em grupo), a diarização por canal é insuficiente — vários
+        # remotos vêm na MESMA aba. Nesse caso pulamos o canal e caímos no
+        # pyannote (voz), que honra falantes_min/max. Ver excede_capacidade_de_canais.
+        from .diarizacao_canais import excede_capacidade_de_canais
+        usar_canal = (
+            opcoes.diarizar
+            and opcoes.diarizar_por_canal
+            and not excede_capacidade_de_canais(opcoes.falantes_min, opcoes.falantes_max)
+        )
         canais = None
-        if opcoes.diarizar and opcoes.diarizar_por_canal:
+        if usar_canal:
             from .diarizacao_canais import (
                 SAMPLE_RATE,
                 atribuir_falantes_por_canal,
