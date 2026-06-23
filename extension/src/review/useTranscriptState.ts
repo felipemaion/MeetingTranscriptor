@@ -19,6 +19,14 @@ export function useTranscriptState() {
     setMode('final')
   }, [])
 
+  // Volta ao estado inicial (ex.: ao apagar a última transcrição) — some o
+  // transcript exibido e reaparece o botão "Transcrever".
+  const reset = useCallback(() => {
+    setFinalResult(null)
+    setPreviewSegments([])
+    setMode('idle')
+  }, [])
+
   // Reatribui o falante de um conjunto de segmentos (correção manual). Recalcula
   // a lista de falantes (some quem ficou sem fala, entra o falante novo).
   const reassign = useCallback((segmentIds: number[], speakerId: string) => {
@@ -39,5 +47,5 @@ export function useTranscriptState() {
 
   const speakers = mode === 'final' && finalResult ? finalResult.speakers : []
 
-  return { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign }
+  return { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign, reset }
 }

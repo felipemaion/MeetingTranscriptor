@@ -5,18 +5,33 @@ import { useAudioSync } from './useAudioSync'
 import { useSpeakerNames } from './useSpeakerNames'
 import { useTranscribe } from './useTranscribe'
 import { useTranscriptState } from './useTranscriptState'
+import { useActiveJobs } from './useActiveJobs'
 import { useSummary } from './useSummary'
 import PreviewBanner from './PreviewBanner'
 import SpeakerCount from './SpeakerCount'
 import SpeakerRenamer from './SpeakerRenamer'
 import TranscriptView from './TranscriptView'
+import TranscriptVersions from './TranscriptVersions'
 import MinutesView from './MinutesView'
 import CollapsibleSection from './CollapsibleSection'
 import { exportTxt, exportSrt, exportJson } from './export'
 import { patchRecording, deleteRecording } from './storage'
 import { clearSpeakerNames } from './useSpeakerNames'
 import { getJob, setJob, clearJob } from './transcribeJobs'
+import {
+  lerHistorico,
+  maisRecente,
+  adicionar,
+  remover,
+  atualizar,
+  type SavedTranscript,
+} from './transcriptHistory'
 import { getSettings } from '../shared/settings'
+
+/** Id único para uma transcrição salva (com fallback p/ ambientes sem crypto). */
+function novoIdTranscricao(): string {
+  return globalThis.crypto?.randomUUID?.() ?? `t_${Date.now()}_${Math.round(Math.random() * 1e9)}`
+}
 
 interface Props {
   recId: string
@@ -64,10 +79,18 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const { names, rename } = useSpeakerNames(recId)
   const { status, progress, stage, jobId, result, error: txError, transcribe, resume } = useTranscribe()
-  const { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign } = useTranscriptState()
+  const { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign, reset } = useTranscriptState()
   const { status: summaryStatus, markdown, error: summaryError, generate: generateSummary, restore: restoreSummary } = useSummary()
+  const activeJobs = useActiveJobs()
   const [title, setTitle] = useState('')
   const [speakerHint, setSpeakerHint] = useState(() => getSettings().defaultSpeakers)
+  // Histórico de transcrições (datadas) + qual está sendo exibida.
+  const [historico, setHistorico] = useState<SavedTranscript[]>([])
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const initedRef = useRef<string | null>(null)
+  // Botão de transcrever fica indisponível enquanto QUALQUER job roda (a fila
+  // processa 1 por vez) — evita empilhar jobs e o efeito-cascata de restarts.
+  const transcrevendo = status === 'running' || activeJobs.size > 0
 
   useEffect(() => { if (recording) setTitle(recording.title) }, [recording])
 
@@ -110,29 +133,70 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
     if (apagarAudio) {
       await deleteRecording(recId)
     } else {
-      await patchRecording(recId, { transcript: undefined, summary: undefined })
+      await patchRecording(recId, { transcript: undefined, transcripts: undefined, summary: undefined })
     }
     onDeleted?.()
   }
 
-  // Mostra a transcrição/ata já salvas ao reabrir a reunião (sem re-transcrever).
+  // Exibe outra transcrição do histórico (sem re-transcrever).
+  function handleSelectTranscript(id: string) {
+    const v = historico.find((t) => t.id === id)
+    if (!v) return
+    setActiveId(id)
+    setFinal(v.transcript)
+  }
+
+  // Apaga uma transcrição do histórico. Se era a exibida, passa para a mais
+  // recente restante (ou volta ao estado inicial se não sobrar nenhuma).
+  function handleDeleteTranscript(id: string) {
+    if (!window.confirm('Apagar esta transcrição? Esta versão não poderá ser recuperada.')) return
+    setHistorico((prev) => {
+      const next = remover(prev, id)
+      patchRecording(recId, { transcripts: next, transcript: undefined }).catch(() => {})
+      if (id === activeId) {
+        const recente = maisRecente(next)
+        setActiveId(recente?.id ?? null)
+        if (recente) setFinal(recente.transcript)
+        else reset()
+      }
+      return next
+    })
+  }
+
+  // Carrega o histórico de transcrições ao abrir a reunião (migra o campo legado
+  // `transcript`). Exibe a mais recente. Roda uma vez por reunião.
   useEffect(() => {
-    if (recording?.transcript && mode === 'idle') setFinal(recording.transcript)
-  }, [recording, mode, setFinal])
+    if (!recording || initedRef.current === recId) return
+    initedRef.current = recId
+    const h = lerHistorico(recording)
+    setHistorico(h)
+    const recente = maisRecente(h)
+    setActiveId(recente?.id ?? null)
+    if (recente) setFinal(recente.transcript)
+  }, [recording, recId, setFinal])
+
   useEffect(() => {
     if (recording?.summary) restoreSummary(recording.summary)
   }, [recording, restoreSummary])
 
-  // Aplica o resultado da transcrição (inclusive ao "Transcrever novamente",
-  // quando já estamos em 'final' — o novo passe substitui o anterior).
+  // Cada transcrição concluída vira uma NOVA entrada datada no histórico (não
+  // substitui as anteriores) e passa a ser a exibida.
   useEffect(() => {
-    if (result) setFinal(result)
-  }, [result, setFinal])
+    if (!result) return
+    const id = novoIdTranscricao()
+    setHistorico((prev) => {
+      const next = adicionar(prev, result, Date.now(), id)
+      patchRecording(recId, { transcripts: next, transcript: undefined }).catch(() => {})
+      return next
+    })
+    setActiveId(id)
+    setFinal(result)
+  }, [result, recId, setFinal])
 
   // Reconecta a uma transcrição em andamento ao reabrir a reunião (o job segue
   // no backend mesmo trocando de reunião). Se o job sumiu, limpa a referência.
   useEffect(() => {
-    if (!recording || recording.transcript || status !== 'idle') return
+    if (!recording || status !== 'idle') return
     const saved = getJob(recId)
     if (saved) resume(saved).then((ok) => { if (!ok) clearJob(recId) })
   }, [recording, recId, status, resume])
@@ -143,11 +207,16 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
     if (status === 'done' || status === 'error') clearJob(recId)
   }, [status, recId])
 
-  // Persiste a transcrição final sempre que muda (passe novo OU correção manual
-  // de falante). Na restauração regrava o mesmo conteúdo — idempotente.
+  // Correção manual de falante: atualiza a transcrição ATIVA no histórico
+  // (idempotente na restauração — regrava o mesmo conteúdo).
   useEffect(() => {
-    if (finalResult) patchRecording(recId, { transcript: finalResult }).catch(() => {})
-  }, [finalResult, recId])
+    if (!finalResult || !activeId) return
+    setHistorico((prev) => {
+      const next = atualizar(prev, activeId, finalResult)
+      patchRecording(recId, { transcripts: next, transcript: undefined }).catch(() => {})
+      return next
+    })
+  }, [finalResult, activeId, recId])
 
   // Persiste a ata quando o backend devolve (ou ao restaurar — idempotente).
   useEffect(() => {
@@ -197,25 +266,27 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
         <button className="btn-danger" onClick={handleDelete}>🗑 Apagar reunião</button>
       </div>
 
-      {status !== 'running' && (
-        <div className="transcribe-start">
-          <label className="speaker-hint">
-            Nº de falantes (opcional):
-            <input
-              type="number"
-              min={1}
-              max={20}
-              value={speakerHint}
-              onChange={(e) => setSpeakerHint(e.target.value)}
-              placeholder="auto"
-              aria-label="Número de falantes (opcional)"
-            />
-          </label>
-          <button onClick={handleTranscribe}>
-            {mode === 'final' ? 'Transcrever novamente' : 'Transcrever'}
-          </button>
-        </div>
-      )}
+      <div className="transcribe-start">
+        <label className="speaker-hint">
+          Nº de falantes (opcional):
+          <input
+            type="number"
+            min={1}
+            max={20}
+            value={speakerHint}
+            onChange={(e) => setSpeakerHint(e.target.value)}
+            placeholder="auto"
+            aria-label="Número de falantes (opcional)"
+            disabled={transcrevendo}
+          />
+        </label>
+        <button onClick={handleTranscribe} disabled={transcrevendo}>
+          {mode === 'final' ? 'Transcrever novamente' : 'Transcrever'}
+        </button>
+        {transcrevendo && (
+          <span className="transcribe-busy" role="status">Transcrição em andamento…</span>
+        )}
+      </div>
 
       {status === 'running' && (
         <div className="progress" aria-live="polite">
@@ -231,6 +302,12 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
       {hasContent && (
         <>
           <CollapsibleSection title="Transcrição">
+          <TranscriptVersions
+            versions={historico}
+            activeId={activeId}
+            onSelect={handleSelectTranscript}
+            onDelete={handleDeleteTranscript}
+          />
           {mode === 'final' && speakersParaNomear.length > 0 && (
             <>
               <SpeakerCount speakers={uniqueSpeakers} />
