@@ -330,21 +330,32 @@ button:hover { background: var(--bg); border-color: #c4c9d2; }
   overflow: hidden;
 }
 .collapsible-header {
-  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 14px;
+  background: #f9fafb;
+  flex-wrap: wrap;
+}
+.collapsible-header:hover { background: #f3f4f6; }
+.collapsible-toggle {
+  flex: 1;
+  min-width: 120px;
   display: flex;
   align-items: center;
   gap: 8px;
   text-align: left;
-  padding: 10px 14px;
-  background: #f9fafb;
+  padding: 4px 0;
+  background: none;
   border: none;
-  border-radius: 0;
   font-weight: 700;
   font-size: 0.92rem;
   cursor: pointer;
 }
-.collapsible-header:hover { background: #f3f4f6; }
 .collapsible-title { flex: 1; }
+.collapsible-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.collapsible-actions button { font-size: 0.78rem; padding: 4px 8px; }
+.collapsible-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
 .chevron { color: var(--muted); transition: transform 0.12s; display: inline-block; }
 .chevron.open { transform: rotate(90deg); }
 .collapsible-body { padding: 12px 14px; }

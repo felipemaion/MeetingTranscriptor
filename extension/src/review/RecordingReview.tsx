@@ -246,6 +246,33 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
   const speakersParaNomear = falantesParaNomear(uniqueSpeakers, parseInt(speakerHint, 10))
   const hasContent = mode !== 'idle'
 
+  // Botões de exportar/gerar ata — exibidos no TÍTULO da sanfona de transcrição.
+  // O "Gerar ata" fica desabilitado enquanto a ata está sendo gerada.
+  const transcriptActions = mode === 'final' ? (
+    <>
+      <button onClick={() => downloadFile(exportTxt(displaySegments, names), 'transcricao.txt', 'text/plain')}>
+        Exportar TXT
+      </button>
+      <button onClick={() => downloadFile(exportSrt(displaySegments, names), 'transcricao.srt', 'text/plain')}>
+        Exportar SRT
+      </button>
+      <button onClick={() => downloadFile(exportJson(displaySegments, names), 'transcricao.json', 'application/json')}>
+        Exportar JSON
+      </button>
+      <button
+        onClick={() => generateSummary(displaySegments, names)}
+        disabled={summaryStatus === 'loading'}
+        aria-busy={summaryStatus === 'loading'}
+      >
+        {summaryStatus === 'loading'
+          ? 'Gerando ata…'
+          : summaryStatus === 'idle'
+            ? 'Gerar ata'
+            : 'Gerar ata novamente'}
+      </button>
+    </>
+  ) : undefined
+
   return (
     <div className="recording-view">
       <EditableTitle value={title} onSave={handleRename} />
@@ -301,7 +328,7 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
 
       {hasContent && (
         <>
-          <CollapsibleSection title="Transcrição">
+          <CollapsibleSection title="Transcrição" actions={transcriptActions}>
           <TranscriptVersions
             versions={historico}
             activeId={activeId}
@@ -334,35 +361,6 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
             onEditText={mode === 'final' ? editText : undefined}
             onEditStart={() => audioRef.current?.pause()}
           />
-
-          {mode === 'final' && (
-            <div className="export-buttons">
-              <button onClick={() => downloadFile(exportTxt(displaySegments, names), 'transcricao.txt', 'text/plain')}>
-                Exportar TXT
-              </button>
-              <button onClick={() => downloadFile(exportSrt(displaySegments, names), 'transcricao.srt', 'text/plain')}>
-                Exportar SRT
-              </button>
-              <button onClick={() => downloadFile(exportJson(displaySegments, names), 'transcricao.json', 'application/json')}>
-                Exportar JSON
-              </button>
-              {summaryStatus === 'idle' && (
-                <button onClick={() => generateSummary(displaySegments, names)}>
-                  Gerar ata
-                </button>
-              )}
-              {summaryStatus === 'loading' && (
-                <span className="summary-loading" role="status" aria-live="polite">
-                  Gerando ata…
-                </span>
-              )}
-              {(summaryStatus === 'done' || summaryStatus === 'error') && (
-                <button onClick={() => generateSummary(displaySegments, names)}>
-                  Gerar ata novamente
-                </button>
-              )}
-            </div>
-          )}
           </CollapsibleSection>
 
           {summaryError && (
