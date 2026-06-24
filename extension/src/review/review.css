@@ -157,6 +157,7 @@ body {
 .transcript-version { border: none; background: transparent; padding: 4px 8px; font-size: 0.78rem; cursor: pointer; color: #374151; }
 .transcript-versions-list li.ativa .transcript-version { font-weight: 600; color: var(--accent, #2563eb); }
 .transcript-delete { border: none; background: transparent; padding: 4px 6px; cursor: pointer; font-size: 0.78rem; }
+.summary-versions { margin: 0 0 12px; }
 
 /* Edição inline do trecho da transcrição */
 .text-editable { cursor: text; border-radius: 3px; }
@@ -412,4 +413,5 @@ button:hover { background: var(--bg); border-color: #c4c9d2; }
   .minutes-view { border-top: none; padding-top: 0; }
   .minutes-content { border: none; padding: 0; }
   .minutes-actions { display: none !important; }
+  .summary-versions { display: none !important; }
 }

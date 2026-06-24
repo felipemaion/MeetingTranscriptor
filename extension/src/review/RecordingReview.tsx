@@ -13,6 +13,7 @@ import SpeakerCount from './SpeakerCount'
 import SpeakerRenamer from './SpeakerRenamer'
 import TranscriptView from './TranscriptView'
 import TranscriptVersions from './TranscriptVersions'
+import SummaryVersions from './SummaryVersions'
 import MinutesView from './MinutesView'
 import CollapsibleSection from './CollapsibleSection'
 import { exportTxt, exportSrt, exportJson } from './export'
@@ -27,6 +28,13 @@ import {
   atualizar,
   type SavedTranscript,
 } from './transcriptHistory'
+import {
+  lerHistoricoAtas,
+  ataMaisRecente,
+  adicionarAta,
+  removerAta,
+  type SavedSummary,
+} from './summaryHistory'
 import { getSettings } from '../shared/settings'
 
 /** Id único para uma transcrição salva (com fallback p/ ambientes sem crypto). */
@@ -81,7 +89,7 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
   const { names, rename } = useSpeakerNames(recId)
   const { status, progress, stage, jobId, result, error: txError, transcribe, resume } = useTranscribe()
   const { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign, editText, reset } = useTranscriptState()
-  const { status: summaryStatus, markdown, error: summaryError, generate: generateSummary, restore: restoreSummary } = useSummary()
+  const { status: summaryStatus, markdown, error: summaryError, result: summaryResult, generate: generateSummary, restore: restoreSummary, clear: clearSummary } = useSummary()
   const activeJobs = useActiveJobs()
   const summaryAtiva = useSummaryActive()
   const [title, setTitle] = useState('')
@@ -89,6 +97,9 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
   // Histórico de transcrições (datadas) + qual está sendo exibida.
   const [historico, setHistorico] = useState<SavedTranscript[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
+  // Histórico de atas (datadas, com modelo) + qual está sendo exibida.
+  const [historicoAtas, setHistoricoAtas] = useState<SavedSummary[]>([])
+  const [activeAtaId, setActiveAtaId] = useState<string | null>(null)
   const initedRef = useRef<string | null>(null)
   // Botão de transcrever fica indisponível enquanto QUALQUER job roda (a fila
   // processa 1 por vez) — evita empilhar jobs e o efeito-cascata de restarts.
@@ -135,7 +146,9 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
     if (apagarAudio) {
       await deleteRecording(recId)
     } else {
-      await patchRecording(recId, { transcript: undefined, transcripts: undefined, summary: undefined })
+      await patchRecording(recId, {
+        transcript: undefined, transcripts: undefined, summary: undefined, summaries: undefined,
+      })
     }
     onDeleted?.()
   }
@@ -165,8 +178,34 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
     })
   }
 
-  // Carrega o histórico de transcrições ao abrir a reunião (migra o campo legado
-  // `transcript`). Exibe a mais recente. Roda uma vez por reunião.
+  // Exibe outra ata do histórico (sem regerar).
+  function handleSelectAta(id: string) {
+    const a = historicoAtas.find((x) => x.id === id)
+    if (!a) return
+    setActiveAtaId(id)
+    restoreSummary(a.markdown)
+  }
+
+  // Apaga uma ata do histórico. Se era a exibida, passa para a mais recente
+  // restante (ou some a seção da ata se não sobrar nenhuma).
+  function handleDeleteAta(id: string) {
+    if (!window.confirm('Apagar esta ata? Esta versão não poderá ser recuperada.')) return
+    setHistoricoAtas((prev) => {
+      const next = removerAta(prev, id)
+      patchRecording(recId, { summaries: next, summary: undefined }).catch(() => {})
+      if (id === activeAtaId) {
+        const recente = ataMaisRecente(next)
+        setActiveAtaId(recente?.id ?? null)
+        if (recente) restoreSummary(recente.markdown)
+        else clearSummary()
+      }
+      return next
+    })
+  }
+
+  // Carrega os históricos (transcrições e atas) ao abrir a reunião, migrando os
+  // campos legados. Exibe a transcrição e a ata mais recentes. Roda uma vez por
+  // reunião.
   useEffect(() => {
     if (!recording || initedRef.current === recId) return
     initedRef.current = recId
@@ -175,11 +214,13 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
     const recente = maisRecente(h)
     setActiveId(recente?.id ?? null)
     if (recente) setFinal(recente.transcript)
-  }, [recording, recId, setFinal])
 
-  useEffect(() => {
-    if (recording?.summary) restoreSummary(recording.summary)
-  }, [recording, restoreSummary])
+    const ha = lerHistoricoAtas(recording)
+    setHistoricoAtas(ha)
+    const ataRecente = ataMaisRecente(ha)
+    setActiveAtaId(ataRecente?.id ?? null)
+    if (ataRecente) restoreSummary(ataRecente.markdown)
+  }, [recording, recId, setFinal])
 
   // Cada transcrição concluída vira uma NOVA entrada datada no histórico (não
   // substitui as anteriores) e passa a ser a exibida.
@@ -220,10 +261,18 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
     })
   }, [finalResult, activeId, recId])
 
-  // Persiste a ata quando o backend devolve (ou ao restaurar — idempotente).
+  // Cada ata gerada vira uma NOVA entrada (datada, com modelo) no histórico — não
+  // substitui as anteriores — e passa a ser a exibida.
   useEffect(() => {
-    if (summaryStatus === 'done' && markdown) patchRecording(recId, { summary: markdown }).catch(() => {})
-  }, [summaryStatus, markdown, recId])
+    if (!summaryResult) return
+    const id = novoIdTranscricao()
+    setHistoricoAtas((prev) => {
+      const next = adicionarAta(prev, summaryResult.markdown, summaryResult.model, Date.now(), id)
+      patchRecording(recId, { summaries: next, summary: undefined }).catch(() => {})
+      return next
+    })
+    setActiveAtaId(id)
+  }, [summaryResult, recId])
 
   const { activeSeg, seekTo, onTimeUpdate } = useAudioSync(audioRef.current, displaySegments)
 
@@ -373,6 +422,12 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
 
           {markdown && (
             <CollapsibleSection title="Ata" className="ata-section">
+              <SummaryVersions
+                versions={historicoAtas}
+                activeId={activeAtaId}
+                onSelect={handleSelectAta}
+                onDelete={handleDeleteAta}
+              />
               <MinutesView markdown={markdown} />
             </CollapsibleSection>
           )}
