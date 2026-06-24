@@ -3,6 +3,7 @@ import os
 import queue
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 from typing import Optional
 
@@ -210,41 +211,71 @@ class SummaryRequest(BaseModel):
         return v
 
 
+# Quantas atas estão sendo geradas agora. A ata é um POST síncrono (sem job na
+# fila), então a UI não sabe, ao recarregar, que uma geração está em curso —
+# este contador (exposto em /api/summary/active) resolve isso. Thread-safe
+# porque endpoints sync do FastAPI rodam num threadpool.
+_summary_lock = threading.Lock()
+_summaries_ativas = 0
+
+
+def _inc_summary() -> None:
+    global _summaries_ativas
+    with _summary_lock:
+        _summaries_ativas += 1
+
+
+def _dec_summary() -> None:
+    global _summaries_ativas
+    with _summary_lock:
+        _summaries_ativas = max(0, _summaries_ativas - 1)
+
+
+@app.get("/api/summary/active")
+def summary_active():
+    """Quantas atas estão sendo geradas — a UI desabilita 'Gerar ata' se > 0."""
+    return {"active": _summaries_ativas}
+
+
 @app.post("/api/summary")
 def gerar_resumo(req: SummaryRequest):
-    prompt_path = Path(os.environ.get("PROMPT_ATA_PATH", str(_PROMPT_ATA_DEFAULT)))
+    _inc_summary()
     try:
-        template = prompt_path.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        raise HTTPException(status_code=500, detail={"error": f"PROMPT_ATA.md não encontrado: {prompt_path}"})
+        prompt_path = Path(os.environ.get("PROMPT_ATA_PATH", str(_PROMPT_ATA_DEFAULT)))
+        try:
+            template = prompt_path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            raise HTTPException(status_code=500, detail={"error": f"PROMPT_ATA.md não encontrado: {prompt_path}"})
 
-    # Usa só o corpo do prompt (após o primeiro `---`), descartando o cabeçalho
-    # de documentação do arquivo — senão o CLI trata o texto sobre o próprio
-    # arquivo como contexto e não gera a ata.
-    corpo = template.split("\n---\n", 1)[-1].strip()
-    prompt = corpo.replace("{{TRANSCRICAO}}", req.transcript)
-    claude_bin = os.environ.get("CLAUDE_BIN", "claude")
-    cmd = [claude_bin, "-p", "--model", req.model]
+        # Usa só o corpo do prompt (após o primeiro `---`), descartando o cabeçalho
+        # de documentação do arquivo — senão o CLI trata o texto sobre o próprio
+        # arquivo como contexto e não gera a ata.
+        corpo = template.split("\n---\n", 1)[-1].strip()
+        prompt = corpo.replace("{{TRANSCRICAO}}", req.transcript)
+        claude_bin = os.environ.get("CLAUDE_BIN", "claude")
+        cmd = [claude_bin, "-p", "--model", req.model]
 
-    try:
-        resultado = subprocess.run(
-            cmd,
-            input=prompt,
-            capture_output=True,
-            text=True,
-            timeout=180,
-            # Diretório neutro: evita carregar o CLAUDE.md do projeto, que faria
-            # o claude agir como assistente de código em vez de gerar a ata.
-            cwd=tempfile.gettempdir(),
-        )
-    except subprocess.TimeoutExpired:
-        raise HTTPException(status_code=504, detail={"error": "Timeout ao executar o claude CLI (>180s)"})
+        try:
+            resultado = subprocess.run(
+                cmd,
+                input=prompt,
+                capture_output=True,
+                text=True,
+                timeout=180,
+                # Diretório neutro: evita carregar o CLAUDE.md do projeto, que faria
+                # o claude agir como assistente de código em vez de gerar a ata.
+                cwd=tempfile.gettempdir(),
+            )
+        except subprocess.TimeoutExpired:
+            raise HTTPException(status_code=504, detail={"error": "Timeout ao executar o claude CLI (>180s)"})
 
-    if resultado.returncode != 0:
-        erro = resultado.stderr.strip() or f"claude CLI encerrou com código {resultado.returncode}"
-        raise HTTPException(status_code=500, detail={"error": erro})
+        if resultado.returncode != 0:
+            erro = resultado.stderr.strip() or f"claude CLI encerrou com código {resultado.returncode}"
+            raise HTTPException(status_code=500, detail={"error": erro})
 
-    return {"markdown": resultado.stdout}
+        return {"markdown": resultado.stdout}
+    finally:
+        _dec_summary()
 
 
 @app.get("/api/jobs/{job_id}/result")

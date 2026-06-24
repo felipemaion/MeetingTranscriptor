@@ -6,6 +6,7 @@ import { useSpeakerNames } from './useSpeakerNames'
 import { useTranscribe } from './useTranscribe'
 import { useTranscriptState } from './useTranscriptState'
 import { useActiveJobs } from './useActiveJobs'
+import { useSummaryActive } from './useSummaryActive'
 import { useSummary } from './useSummary'
 import PreviewBanner from './PreviewBanner'
 import SpeakerCount from './SpeakerCount'
@@ -82,6 +83,7 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
   const { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign, editText, reset } = useTranscriptState()
   const { status: summaryStatus, markdown, error: summaryError, generate: generateSummary, restore: restoreSummary } = useSummary()
   const activeJobs = useActiveJobs()
+  const summaryAtiva = useSummaryActive()
   const [title, setTitle] = useState('')
   const [speakerHint, setSpeakerHint] = useState(() => getSettings().defaultSpeakers)
   // Histórico de transcrições (datadas) + qual está sendo exibida.
@@ -247,7 +249,9 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
   const hasContent = mode !== 'idle'
 
   // Botões de exportar/gerar ata — exibidos no TÍTULO da sanfona de transcrição.
-  // O "Gerar ata" fica desabilitado enquanto a ata está sendo gerada.
+  // O "Gerar ata" fica desabilitado enquanto a ata é gerada — pelo estado local
+  // OU pelo backend (robusto a recarregar a aba no meio da geração).
+  const ataGerando = summaryStatus === 'loading' || summaryAtiva
   const transcriptActions = mode === 'final' ? (
     <>
       <button onClick={() => downloadFile(exportTxt(displaySegments, names), 'transcricao.txt', 'text/plain')}>
@@ -261,10 +265,10 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
       </button>
       <button
         onClick={() => generateSummary(displaySegments, names)}
-        disabled={summaryStatus === 'loading'}
-        aria-busy={summaryStatus === 'loading'}
+        disabled={ataGerando}
+        aria-busy={ataGerando}
       >
-        {summaryStatus === 'loading'
+        {ataGerando
           ? 'Gerando ata…'
           : summaryStatus === 'idle'
             ? 'Gerar ata'
