@@ -41,11 +41,23 @@ export function useTranscriptState() {
     })
   }, [])
 
+  // Edita o texto de um segmento (correção manual da transcrição). Persiste via
+  // o mesmo efeito que salva finalResult na versão ativa do histórico.
+  const editText = useCallback((segmentId: number, text: string) => {
+    setFinalResult((prev) => {
+      if (!prev) return prev
+      const segments = prev.segments.map((s) =>
+        s.id === segmentId ? { ...s, text } : s,
+      )
+      return { ...prev, segments }
+    })
+  }, [])
+
   const displaySegments = mode === 'final' && finalResult
     ? finalResult.segments
     : previewSegments
 
   const speakers = mode === 'final' && finalResult ? finalResult.speakers : []
 
-  return { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign, reset }
+  return { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign, editText, reset }
 }

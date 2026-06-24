@@ -79,7 +79,7 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const { names, rename } = useSpeakerNames(recId)
   const { status, progress, stage, jobId, result, error: txError, transcribe, resume } = useTranscribe()
-  const { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign, reset } = useTranscriptState()
+  const { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign, editText, reset } = useTranscriptState()
   const { status: summaryStatus, markdown, error: summaryError, generate: generateSummary, restore: restoreSummary } = useSummary()
   const activeJobs = useActiveJobs()
   const [title, setTitle] = useState('')
@@ -331,6 +331,8 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
             onSegClick={seekTo}
             speakers={speakersParaNomear}
             onReassign={mode === 'final' ? reassign : undefined}
+            onEditText={mode === 'final' ? editText : undefined}
+            onEditStart={() => audioRef.current?.pause()}
           />
 
           {mode === 'final' && (
