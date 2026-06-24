@@ -394,6 +394,11 @@ button:hover { background: var(--bg); border-color: #c4c9d2; }
 /* === Print: mostra só a ata (que agora fica dentro de uma sanfona) === */
 @media print {
   body { background: #fff; }
+  /* Solta a altura/overflow dos ancestrais: sem isso o container de scroll
+     (altura de viewport) corta a impressão em UMA página. */
+  html, body { height: auto !important; overflow: visible !important; }
+  .review-app { height: auto !important; overflow: visible !important; display: block !important; }
+  .review-content { flex: none !important; height: auto !important; overflow: visible !important; }
   .sidebar,
   .review-content > *:not(.recording-view),
   .recording-view > *:not(.ata-section) {
