@@ -159,6 +159,13 @@ body {
 .transcript-delete { border: none; background: transparent; padding: 4px 6px; cursor: pointer; font-size: 0.78rem; }
 .summary-versions { margin: 0 0 12px; }
 
+/* Localizar e substituir na transcrição */
+.find-replace { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.find-replace-input { padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.82rem; min-width: 140px; }
+.find-replace button { font-size: 0.8rem; padding: 5px 10px; }
+.find-replace button:disabled { opacity: 0.5; cursor: not-allowed; }
+.find-replace-count { font-size: 0.78rem; color: var(--muted); }
+
 /* Edição inline do trecho da transcrição */
 .text-editable { cursor: text; border-radius: 3px; }
 .text-editable:hover { background: #f1f5f9; box-shadow: inset 0 -1px 0 #cbd5e1; }

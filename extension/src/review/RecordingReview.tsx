@@ -13,6 +13,8 @@ import SpeakerCount from './SpeakerCount'
 import SpeakerRenamer from './SpeakerRenamer'
 import TranscriptView from './TranscriptView'
 import TranscriptVersions from './TranscriptVersions'
+import FindReplace from './FindReplace'
+import { contarOcorrencias } from './textReplace'
 import SummaryVersions from './SummaryVersions'
 import MinutesView from './MinutesView'
 import CollapsibleSection from './CollapsibleSection'
@@ -88,7 +90,7 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const { names, rename } = useSpeakerNames(recId)
   const { status, progress, stage, jobId, result, error: txError, transcribe, resume } = useTranscribe()
-  const { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign, editText, reset } = useTranscriptState()
+  const { mode, displaySegments, speakers, finalResult, addChunk, setFinal, reassign, editText, replaceAll, reset } = useTranscriptState()
   const { status: summaryStatus, markdown, error: summaryError, result: summaryResult, generate: generateSummary, restore: restoreSummary, clear: clearSummary } = useSummary()
   const activeJobs = useActiveJobs()
   const summaryAtiva = useSummaryActive()
@@ -388,6 +390,12 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
             onSelect={handleSelectTranscript}
             onDelete={handleDeleteTranscript}
           />
+          {mode === 'final' && (
+            <FindReplace
+              contar={(find) => contarOcorrencias(displaySegments, find)}
+              onSubstituirTudo={replaceAll}
+            />
+          )}
           {mode === 'final' && speakersParaNomear.length > 0 && (
             <>
               <SpeakerCount speakers={uniqueSpeakers} />

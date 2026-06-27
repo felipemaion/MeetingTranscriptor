@@ -79,3 +79,16 @@ describe('useTranscriptState', () => {
     expect(result.current.speakers).toEqual([])
   })
 })
+
+  it('replaceAll substitui o texto em todos os segmentos do finalResult', () => {
+    const { result } = renderHook(() => useTranscriptState())
+    act(() => result.current.setFinal({
+      ...finalResult,
+      segments: [
+        { id: 0, start: 0, end: 5, text: 'Oi Felipi.', speaker: 'SPEAKER_00' },
+        { id: 1, start: 5, end: 10, text: 'Felipi falou.', speaker: 'SPEAKER_01' },
+      ],
+    }))
+    act(() => result.current.replaceAll('Felipi', 'Felipe'))
+    expect(result.current.displaySegments.map((s) => s.text)).toEqual(['Oi Felipe.', 'Felipe falou.'])
+  })
