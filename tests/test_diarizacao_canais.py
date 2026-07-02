@@ -13,6 +13,7 @@ from transcrever.diarizacao_canais import (
     MAX_FALANTES_POR_CANAL,
     atribuir_falantes_por_canal,
     carregar_estereo,
+    combinar_falantes,
     excede_capacidade_de_canais,
 )
 
@@ -89,6 +90,73 @@ def test_janela_fora_do_audio_retorna_none():
     direito = np.ones(SR, dtype=np.float32)
     # Segmento começa depois do fim do áudio (1 s).
     assert atribuir_falantes_por_canal(esquerdo, direito, SR, [_seg(5.0, 6.0)]) == [None]
+
+
+# ---------- combinar_falantes (híbrido: você × vozes remotas) ----------
+# A separação por canal é 100% confiável para "você (mic) × remotos (aba)". O
+# pyannote entra só para SUBDIVIDIR os remotos (que compartilham o canal da aba).
+# combinar_falantes junta os dois: mic → um falante único reservado (você, sempre
+# no último índice); aba → o falante que o pyannote atribuiu naquele trecho.
+
+
+def test_mic_vira_falante_reservado_no_ultimo_indice():
+    # 1 remoto (aba) + você (mic): remoto=SPEAKER_00, você=SPEAKER_01 (último).
+    canal = [FALANTE_ABA, FALANTE_MIC]
+    voz = ["SPEAKER_00", None]
+    assert combinar_falantes(canal, voz) == ["SPEAKER_00", "SPEAKER_01"]
+
+
+def test_subdivide_dois_remotos_e_reserva_mic():
+    # Dois remotos na aba + você: remotos → SPEAKER_00/01, você → SPEAKER_02.
+    canal = [FALANTE_ABA, FALANTE_ABA, FALANTE_MIC]
+    voz = ["SPEAKER_00", "SPEAKER_01", None]
+    assert combinar_falantes(canal, voz) == ["SPEAKER_00", "SPEAKER_01", "SPEAKER_02"]
+
+
+def test_normaliza_rotulos_do_pyannote_para_contiguo():
+    # pyannote pode devolver rótulos não contíguos (00, 03); normalizamos.
+    canal = [FALANTE_ABA, FALANTE_ABA, FALANTE_MIC]
+    voz = ["SPEAKER_03", "SPEAKER_00", None]
+    finais = combinar_falantes(canal, voz)
+    # SPEAKER_00 (pyannote) → SPEAKER_00; SPEAKER_03 → SPEAKER_01; mic → SPEAKER_02.
+    assert finais == ["SPEAKER_01", "SPEAKER_00", "SPEAKER_02"]
+
+
+def test_aba_sem_rotulo_de_voz_cai_no_primeiro_remoto():
+    # pyannote não cobriu um trecho da aba: continua sendo remoto (não vira você).
+    canal = [FALANTE_ABA, FALANTE_ABA, FALANTE_MIC]
+    voz = ["SPEAKER_00", None, None]
+    finais = combinar_falantes(canal, voz)
+    assert finais == ["SPEAKER_00", "SPEAKER_00", "SPEAKER_01"]
+
+
+def test_sem_subdivisao_degrada_para_dois_falantes():
+    # pyannote não subdividiu ninguém (voz toda None): vira você × remotos (2).
+    canal = [FALANTE_ABA, FALANTE_MIC]
+    voz = [None, None]
+    assert combinar_falantes(canal, voz) == ["SPEAKER_00", "SPEAKER_01"]
+
+
+def test_silencio_no_canal_permanece_none():
+    canal = [None, FALANTE_MIC, FALANTE_ABA]
+    voz = [None, None, "SPEAKER_00"]
+    assert combinar_falantes(canal, voz) == [None, "SPEAKER_01", "SPEAKER_00"]
+
+
+def test_mic_nunca_colide_com_remoto():
+    canal = [FALANTE_ABA, FALANTE_ABA, FALANTE_ABA, FALANTE_MIC]
+    voz = ["SPEAKER_00", "SPEAKER_01", "SPEAKER_02", None]
+    finais = combinar_falantes(canal, voz)
+    rotulo_mic = finais[-1]
+    assert rotulo_mic not in finais[:-1]
+    assert rotulo_mic == "SPEAKER_03"
+
+
+def test_so_mic_sem_remotos_vira_primeiro_falante():
+    # Nenhuma fala remota: você é o único falante (SPEAKER_00).
+    canal = [FALANTE_MIC, FALANTE_MIC]
+    voz = [None, None]
+    assert combinar_falantes(canal, voz) == ["SPEAKER_00", "SPEAKER_00"]
 
 
 # ---------- carregar_estereo (integração com ffmpeg) ----------

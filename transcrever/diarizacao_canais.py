@@ -113,6 +113,60 @@ def atribuir_falantes_por_canal(
     ]
 
 
+def combinar_falantes(
+    rotulos_canal: list[Optional[str]],
+    rotulos_voz: list[Optional[str]],
+) -> list[Optional[str]]:
+    """Combina a separação por canal (você × remotos) com a subdivisão por voz.
+
+    A separação por canal é 100% confiável para "você (microfone) × remotos
+    (aba)", mas não distingue um remoto do outro — todos chegam mixados no mesmo
+    canal da aba. O pyannote entra só para SUBDIVIDIR os remotos; aqui juntamos:
+
+      - segmento no microfone (``FALANTE_MIC``) → um falante único reservado
+        (você), sempre no ÚLTIMO índice, para nunca se confundir com um remoto;
+      - segmento na aba (``FALANTE_ABA``) → o falante que o pyannote atribuiu
+        àquele trecho (``rotulos_voz``), renumerado de forma contígua;
+      - silêncio (``None`` no canal) → ``None``.
+
+    Se o pyannote não subdividiu ninguém (``rotulos_voz`` todo ``None``), degrada
+    graciosamente para o comportamento de 2 falantes (você × remotos).
+
+    Args:
+        rotulos_canal: rótulo de canal por segmento (FALANTE_ABA/FALANTE_MIC/None).
+        rotulos_voz: rótulo de voz do pyannote por segmento (só vale na aba).
+
+    Returns:
+        Lista alinhada aos segmentos com rótulos ``SPEAKER_NN`` finais (ou None).
+    """
+    # Rótulos de voz que aparecem em segmentos remotos (aba), ordenados para
+    # renumeração determinística.
+    remotos_brutos = sorted(
+        {voz for canal, voz in zip(rotulos_canal, rotulos_voz)
+         if canal == FALANTE_ABA and voz}
+    )
+    mapa_remoto = {orig: f"SPEAKER_{i:02d}" for i, orig in enumerate(remotos_brutos)}
+
+    tem_aba = any(canal == FALANTE_ABA for canal in rotulos_canal)
+    if mapa_remoto:
+        n_remotos = len(mapa_remoto)
+    elif tem_aba:
+        n_remotos = 1  # há remotos, mas o pyannote não os subdividiu
+    else:
+        n_remotos = 0  # ninguém remoto — só você
+    rotulo_mic = f"SPEAKER_{n_remotos:02d}"
+
+    finais: list[Optional[str]] = []
+    for canal, voz in zip(rotulos_canal, rotulos_voz):
+        if canal is None:
+            finais.append(None)
+        elif canal == FALANTE_MIC:
+            finais.append(rotulo_mic)
+        else:  # FALANTE_ABA — remoto; sem rótulo do pyannote cai no 1º remoto.
+            finais.append(mapa_remoto.get(voz, "SPEAKER_00"))
+    return finais
+
+
 def _energia(canal: np.ndarray, inicio: int, fim: int) -> float:
     trecho = canal[max(0, inicio):max(0, fim)]
     if trecho.size == 0:
