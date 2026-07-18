@@ -223,5 +223,21 @@ Pedido após erro de identificação (gravação de áudio baixo).
 - [x] B9. Normaliza o volume (ffmpeg loudnorm → wav 16k mono) antes de
       transcrever/diarizar; falha graciosa; `NORMALIZE_AUDIO=0` desliga. TDD.
 
+# Fase 11 — Diarização híbrida (canal + pyannote)
+
+Pedido: com >2 falantes o app ainda identificava só 2. Diagnóstico (logs +
+análise do áudio real): a separação por canal só distingue você × remotos; ao
+pedir >2, o mix mono inteiro ia pro pyannote, que colapsava nas vozes dominantes.
+
+## backend (branch `feat/identificacao-falantes`)
+- [x] B10. `combinar_falantes` (função pura): junta canal (você=mic, último
+      índice) + vozes remotas do pyannote (renumeradas contíguas); degrada para
+      2 falantes se não houver subdivisão. TDD (8 casos).
+- [x] B11. Diarização **híbrida** no `Transcritor`: estéreo + pedido >2 → pyannote
+      roda SÓ no canal L (remotos isolados) com teto reduzido em 1 (reserva você)
+      e `combinar_falantes` junta. Extrai `_executar_pyannote` (DRY com o caminho
+      mono) e `_menos_um`. TDD de roteamento (whisperx mockado) + validação real
+      no áudio da reunião (pyannote separou 3 remotos + você = 4).
+
 ## Fase 6 (opcional) — enrollment de voz
 - [ ] adiado. Não iniciar sem aval do orquestrador.

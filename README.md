@@ -189,7 +189,8 @@ whisper-transcriber/
 │   ├── __init__.py
 │   ├── __main__.py
 │   ├── cli.py             # CLI (Typer + Rich)
-│   ├── transcriber.py     # Pipeline WhisperX
+│   ├── transcriber.py     # Pipeline WhisperX (diarização por canal + híbrida + pyannote)
+│   ├── diarizacao_canais.py # Diarização por canal (aba=L/mic=R) + combinar_falantes
 │   └── formatters.py      # Exportadores TXT / SRT / VTT / JSON com falantes
 ├── scripts/
 │   └── install.sh
@@ -222,6 +223,11 @@ whisper-transcriber/
 
 **Diarização junta dois falantes em um só**
 → Sotaques muito parecidos ou áudio de baixa qualidade. Use `--falantes-min` e `--falantes-max` para forçar a faixa correta.
+→ Em gravações da **extensão** (estéreo aba/microfone), informe o **Nº de
+  falantes** na tela de revisão: com >2, a diarização vira **híbrida** — o canal
+  garante você (mic) × remotos (aba) e o pyannote subdivide só os remotos. Vários
+  remotos chegam mixados na mesma aba do Meet, então separar um do outro é
+  imperfeito; ajuste o que sobrar pelo seletor de falante por linha.
 
 **Diarização separa um único falante em vários**
 → Idem: `--falantes 1` força um único falante.

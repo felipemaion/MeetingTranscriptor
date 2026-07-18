@@ -64,6 +64,8 @@ o build. Antes de marcar concluído, na extensão:
 
 ## Mapa do projeto (vá direto ao arquivo certo)
 - `transcrever/` — pipeline WhisperX + CLI (diarização). README na raiz.
+  - `diarizacao_canais.py` — diarização por canal (aba=L/mic=R) e
+    `combinar_falantes` (híbrido). Ver estratégia em CONTRACTS §2.1.
 - `server/` — API FastAPI (porta 8765) que reusa `transcrever/`. Ver
   `server/README.md`. Ata via `claude` CLI em `/api/summary`.
 - `extension/` — extensão Chrome. Ver `extension/README.md`.
