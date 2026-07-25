@@ -6,6 +6,9 @@ reunião. Este prompt foi reescrito para priorizar **exatidão**. Recomendação
 usar **Claude Sonnet** para a ata (mais fiel que o Haiku em nuance; custo ainda
 baixo). Substitua `{{TRANSCRICAO}}` pela transcrição (linhas "Falante: fala").
 
+Este é o prompt **padrão**: a tela de configurações (⚙️) da extensão permite
+sobrescrevê-lo ("Prompt da ata"; campo vazio = usa este arquivo).
+
 ---
 
 Você é um secretário de atas. Gere uma ATA fiel da reunião a partir da
