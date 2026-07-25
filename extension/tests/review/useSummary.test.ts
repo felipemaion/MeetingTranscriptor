@@ -112,6 +112,37 @@ describe('useSummary', () => {
     expect(result.current.error).toContain('Serviço indisponível')
   })
 
+  it('envia o prompt customizado das configurações', async () => {
+    localStorage.setItem('app_settings', JSON.stringify({ ataPrompt: 'Resuma:\n{{TRANSCRICAO}}' }))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ markdown: '# Ata' }),
+    }))
+
+    const { result } = renderHook(() => useSummary())
+    act(() => { result.current.generate(segments, names) })
+    await waitFor(() => expect(result.current.status).toBe('done'))
+
+    const body = JSON.parse((fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body)
+    expect(body.prompt).toBe('Resuma:\n{{TRANSCRICAO}}')
+    localStorage.clear()
+  })
+
+  it('não envia prompt quando a configuração está vazia', async () => {
+    localStorage.clear()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ markdown: '# Ata' }),
+    }))
+
+    const { result } = renderHook(() => useSummary())
+    act(() => { result.current.generate(segments, names) })
+    await waitFor(() => expect(result.current.status).toBe('done'))
+
+    const body = JSON.parse((fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body)
+    expect(body.prompt).toBeUndefined()
+  })
+
   it('define error em falha de rede', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('Network error')))
 

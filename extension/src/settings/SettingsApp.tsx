@@ -7,6 +7,7 @@ export default function SettingsApp() {
   // MAX_JOBS vive no backend (não no localStorage): lido/gravado via /api/config.
   const [maxJobs, setMaxJobs] = useState<number | null>(null)
   const [maxJobsErr, setMaxJobsErr] = useState(false)
+  const [promptErr, setPromptErr] = useState(false)
 
   function update<K extends keyof AppSettings>(key: K, value: AppSettings[K]) {
     setS(saveSettings({ [key]: value } as Partial<AppSettings>))
@@ -18,6 +19,17 @@ export default function SettingsApp() {
       .then((d) => setMaxJobs(d.max_jobs))
       .catch(() => setMaxJobsErr(true))
   }, [])
+
+  async function carregarPromptPadrao() {
+    setPromptErr(false)
+    try {
+      const r = await fetch(`${backendUrl()}/api/summary/prompt`)
+      if (!r.ok) throw new Error()
+      update('ataPrompt', (await r.json()).prompt)
+    } catch {
+      setPromptErr(true)
+    }
+  }
 
   async function updateMaxJobs(n: number) {
     const v = Math.max(1, n)
@@ -58,6 +70,23 @@ export default function SettingsApp() {
           <option value="haiku">Claude Haiku (mais rápido/barato)</option>
         </select>
         <small>Modelo do Claude CLI usado em "Gerar ata".</small>
+      </label>
+
+      <label className="setting">
+        <span>Prompt da ata</span>
+        <textarea
+          rows={8}
+          value={s.ataPrompt}
+          placeholder="Vazio = prompt padrão do servidor (docs/PROMPT_ATA.md)"
+          onChange={(e) => update('ataPrompt', e.target.value)}
+          aria-label="Prompt da ata"
+        />
+        <small>
+          Instruções enviadas ao Claude em "Gerar ata". Use {'{{TRANSCRICAO}}'} onde a
+          transcrição deve entrar (sem o placeholder, ela é anexada ao fim). Vazio = padrão.
+        </small>
+        <button type="button" onClick={carregarPromptPadrao}>Carregar padrão para editar</button>
+        {promptErr && <small className="error">Servidor indisponível — não foi possível carregar o prompt padrão.</small>}
       </label>
 
       <label className="setting">

@@ -31,12 +31,16 @@ export function useSummary() {
   async function generate(segments: Segment[], names: SpeakerNames) {
     setStatus('loading')
     setError(null)
-    const model = getSettings().ataModel
+    const { ataModel: model, ataPrompt } = getSettings()
     try {
       const res = await fetch(`${API}/api/summary`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transcript: buildTranscript(segments, names), model }),
+        body: JSON.stringify({
+          transcript: buildTranscript(segments, names),
+          model,
+          ...(ataPrompt.trim() ? { prompt: ataPrompt } : {}),
+        }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Erro ao gerar ata')

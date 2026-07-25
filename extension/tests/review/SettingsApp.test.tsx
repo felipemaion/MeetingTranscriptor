@@ -47,6 +47,27 @@ describe('SettingsApp', () => {
     expect(screen.getByText(/pesado \(CPU \+ RAM\)/i)).toBeInTheDocument()
   })
 
+  it('salva o prompt da ata customizado', () => {
+    render(<SettingsApp />)
+    const campo = screen.getByLabelText(/prompt da ata/i)
+    fireEvent.change(campo, { target: { value: 'Resuma tudo.' } })
+    expect(getSettings().ataPrompt).toBe('Resuma tudo.')
+  })
+
+  it('carrega o prompt padrão do backend para edição', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ max_jobs: 1 }) }) // GET /api/config
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ prompt: 'PADRÃO {{TRANSCRICAO}}' }) })
+    vi.stubGlobal('fetch', fetchMock)
+
+    render(<SettingsApp />)
+    fireEvent.click(screen.getByRole('button', { name: /carregar padrão/i }))
+
+    await waitFor(() => expect(screen.getByLabelText(/prompt da ata/i)).toHaveValue('PADRÃO {{TRANSCRICAO}}'))
+    expect(getSettings().ataPrompt).toBe('PADRÃO {{TRANSCRICAO}}')
+    expect(fetchMock.mock.calls.some((c) => String(c[0]).endsWith('/api/summary/prompt'))).toBe(true)
+  })
+
   it('restaura os padrões', () => {
     render(<SettingsApp />)
     fireEvent.change(screen.getByLabelText(/URL do backend/i), { target: { value: 'http://x' } })

@@ -4,6 +4,7 @@
 export interface AppSettings {
   backendUrl: string
   ataModel: 'sonnet' | 'opus' | 'haiku'
+  ataPrompt: string          // '' = usa o prompt padrão do servidor (PROMPT_ATA.md)
   language: string          // 'pt' | 'auto' | 'en' | 'es' | …
   defaultSpeakers: string   // '' = automático; ou um número
   micGain: number           // 0..1.5 (ganho do microfone na mixagem)
@@ -12,6 +13,7 @@ export interface AppSettings {
 export const DEFAULT_SETTINGS: AppSettings = {
   backendUrl: 'http://127.0.0.1:8765',
   ataModel: 'sonnet',
+  ataPrompt: '',
   language: 'pt',
   defaultSpeakers: '',
   micGain: 0.7,
