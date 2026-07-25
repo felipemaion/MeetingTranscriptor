@@ -316,6 +316,12 @@ button:hover { background: var(--bg); border-color: #c4c9d2; }
   padding: 7px 9px; border: 1px solid #d1d5db; border-radius: 7px; font-size: 0.9rem;
 }
 .setting input[type="range"] { padding: 0; }
+.setting textarea {
+  padding: 7px 9px; border: 1px solid #d1d5db; border-radius: 7px;
+  font-size: 0.82rem; font-family: ui-monospace, monospace; resize: vertical;
+}
+.prompt-actions { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+.prompt-actions input { flex: 1; }
 .setting small { color: var(--muted); font-size: 0.78rem; }
 .setting small.warn { color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 6px 8px; }
 .settings-saved { color: #16a34a; font-size: 0.82rem; margin: 6px 0 16px; }
