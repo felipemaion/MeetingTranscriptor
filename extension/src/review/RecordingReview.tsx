@@ -315,7 +315,11 @@ export default function RecordingReview({ recId, onChanged, onDeleted }: Props) 
         Exportar JSON
       </button>
       <button
-        onClick={() => generateSummary(displaySegments, names)}
+        onClick={() => generateSummary(displaySegments, names, {
+          title: title || recording.title,
+          startedAt: recording.startedAt,
+          durationMs: recording.durationMs,
+        })}
         disabled={ataGerando}
         aria-busy={ataGerando}
       >

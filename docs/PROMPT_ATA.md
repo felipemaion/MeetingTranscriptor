@@ -38,12 +38,13 @@ Estilo profissional:
 - Idioma: **português do Brasil**. Saída: **apenas o Markdown da ata** — sem
   preâmbulo, sem comentar o processo.
 
-Formato da ata (mantenha a ordem; omita seções sem conteúdo):
+Formato da ata (mantenha a ordem; omita seções sem conteúdo). **NÃO crie
+título nem liste participantes** — o aplicativo insere o cabeçalho da reunião
+(título, data, duração, participantes) antes do seu texto. Comece direto em
+"## Objetivo":
 
-# Ata — [tema central da reunião]
-
-**Participantes:** [nomes dos falantes da transcrição]
-**Objetivo:** [1–2 frases]
+## Objetivo
+[1–2 frases: para que a reunião aconteceu]
 
 ## Resumo executivo
 [3–5 bullets com o essencial: o que foi decidido e o que acontece a seguir.

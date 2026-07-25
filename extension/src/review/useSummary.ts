@@ -1,15 +1,12 @@
 import { useState } from 'react'
 import type { Segment, SpeakerNames } from './types'
 import { backendUrl, getSettings } from '../shared/settings'
+import { cabecalhoAta, speakerLabel } from './ataHeader'
+import type { MeetingMeta } from './ataHeader'
 
 const API = backendUrl()
 
 export type SummaryStatus = 'idle' | 'loading' | 'done' | 'error'
-
-function speakerLabel(speaker: string | null, names: SpeakerNames): string {
-  if (!speaker) return 'Desconhecido'
-  return names[speaker] ?? `Falante ${parseInt(speaker.replace('SPEAKER_', ''), 10) + 1}`
-}
 
 function buildTranscript(segments: Segment[], names: SpeakerNames): string {
   return segments.map(s => `${speakerLabel(s.speaker, names)}: ${s.text}`).join('\n')
@@ -28,7 +25,7 @@ export function useSummary() {
   // para acrescentar a ata ao histórico com a data e o modelo certos.
   const [result, setResult] = useState<SummaryResult | null>(null)
 
-  async function generate(segments: Segment[], names: SpeakerNames) {
+  async function generate(segments: Segment[], names: SpeakerNames, meta?: MeetingMeta) {
     setStatus('loading')
     setError(null)
     const { ataModel: model, ataPrompt } = getSettings()
@@ -44,8 +41,10 @@ export function useSummary() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? 'Erro ao gerar ata')
-      setMarkdown(data.markdown)
-      setResult({ markdown: data.markdown, model })
+      // Cabeçalho da reunião gerado pelo app (determinístico) + ata do modelo.
+      const md = meta ? `${cabecalhoAta(meta, segments, names)}\n${data.markdown}` : data.markdown
+      setMarkdown(md)
+      setResult({ markdown: md, model })
       setStatus('done')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro desconhecido')
