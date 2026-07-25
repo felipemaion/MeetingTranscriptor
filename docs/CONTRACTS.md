@@ -137,6 +137,9 @@ API key, sem custo por token). Roda localmente o CLI; o Claude não é offline.
 - `prompt` no corpo (opcional) substitui o padrão — vem das configurações da
   extensão (`ataPrompt`, localStorage; vazio = padrão). Se o prompt customizado
   não tiver `{{TRANSCRICAO}}`, a transcrição é anexada ao fim.
+- A tela ⚙️ mostra o prompt **em uso** (o padrão vem de `GET /api/summary/prompt`)
+  e mantém uma biblioteca de prompts nomeados em `ataPrompts` (localStorage,
+  nome → texto); o seletor troca entre "Padrão do servidor" e os salvos.
 - Requer o `claude` no PATH do processo do backend (autenticado no Max). Caminho
   configurável por env `CLAUDE_BIN`. Timeout generoso (~180s); erro → `{error}`.
 - A review-ui monta `transcript` a partir dos segmentos exibidos + nomes
