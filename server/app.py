@@ -202,6 +202,8 @@ _PROMPT_ATA_DEFAULT = Path(__file__).parent.parent / "docs" / "PROMPT_ATA.md"
 class SummaryRequest(BaseModel):
     transcript: str
     model: str = "sonnet"
+    # Prompt customizado (configurações do app). Vazio/None = padrão do PROMPT_ATA.md.
+    prompt: str | None = None
 
     @field_validator("transcript")
     @classmethod
@@ -237,21 +239,34 @@ def summary_active():
     return {"active": _summaries_ativas}
 
 
+def _prompt_padrao() -> str:
+    """Corpo do PROMPT_ATA.md (após o primeiro `---`), sem o cabeçalho de
+    documentação — senão o CLI trata o texto sobre o próprio arquivo como
+    contexto e não gera a ata."""
+    prompt_path = Path(os.environ.get("PROMPT_ATA_PATH", str(_PROMPT_ATA_DEFAULT)))
+    try:
+        template = prompt_path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise HTTPException(status_code=500, detail={"error": f"PROMPT_ATA.md não encontrado: {prompt_path}"})
+    return template.split("\n---\n", 1)[-1].strip()
+
+
+@app.get("/api/summary/prompt")
+def summary_prompt():
+    """Prompt padrão da ata — a UI usa como base para o prompt customizado."""
+    return {"prompt": _prompt_padrao()}
+
+
 @app.post("/api/summary")
 def gerar_resumo(req: SummaryRequest):
     _inc_summary()
     try:
-        prompt_path = Path(os.environ.get("PROMPT_ATA_PATH", str(_PROMPT_ATA_DEFAULT)))
-        try:
-            template = prompt_path.read_text(encoding="utf-8")
-        except FileNotFoundError:
-            raise HTTPException(status_code=500, detail={"error": f"PROMPT_ATA.md não encontrado: {prompt_path}"})
-
-        # Usa só o corpo do prompt (após o primeiro `---`), descartando o cabeçalho
-        # de documentação do arquivo — senão o CLI trata o texto sobre o próprio
-        # arquivo como contexto e não gera a ata.
-        corpo = template.split("\n---\n", 1)[-1].strip()
-        prompt = corpo.replace("{{TRANSCRICAO}}", req.transcript)
+        corpo = req.prompt.strip() if req.prompt and req.prompt.strip() else _prompt_padrao()
+        if "{{TRANSCRICAO}}" in corpo:
+            prompt = corpo.replace("{{TRANSCRICAO}}", req.transcript)
+        else:
+            # Prompt customizado sem placeholder: anexa a transcrição ao fim.
+            prompt = f"{corpo}\n\nTranscrição:\n{req.transcript}"
         claude_bin = os.environ.get("CLAUDE_BIN", "claude")
         cmd = [claude_bin, "-p", "--model", req.model]
 
