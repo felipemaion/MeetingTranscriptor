@@ -401,6 +401,9 @@ button:hover { background: var(--bg); border-color: #c4c9d2; }
 .minutes-content ol { padding-left: 1.4em; margin: 0.5em 0; }
 .minutes-content li { margin: 0.2em 0; }
 .minutes-content hr { border: none; border-top: 1px solid var(--border); margin: 1em 0; }
+.minutes-content table { border-collapse: collapse; width: 100%; margin: 0.8em 0; font-size: 0.9em; }
+.minutes-content th, .minutes-content td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+.minutes-content th { background: #f3f4f6; }
 
 /* Loading inline */
 .summary-loading { font-size: 0.82rem; color: var(--muted); align-self: center; }

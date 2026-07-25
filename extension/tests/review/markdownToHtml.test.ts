@@ -21,6 +21,21 @@ describe('markdownToHtml', () => {
     expect(html).toContain('<ul><li>Fazer X</li><li>Fazer Y</li></ul>')
   })
 
+  it('renderiza tabela markdown como <table> com thead/tbody', () => {
+    const md = '| # | Tarefa | Prazo |\n|---|--------|-------|\n| 1 | Checklist | em aberto |'
+    const html = markdownToHtml(md)
+    expect(html).toBe(
+      '<table><thead><tr><th>#</th><th>Tarefa</th><th>Prazo</th></tr></thead>' +
+      '<tbody><tr><td>1</td><td>Checklist</td><td>em aberto</td></tr></tbody></table>'
+    )
+  })
+
+  it('cabeçalho seguido de tabela no mesmo bloco renderiza a tabela', () => {
+    const html = markdownToHtml('## Tarefas e ações\n| A |\n|---|\n| **x** |')
+    expect(html).toContain('<h2>Tarefas e ações</h2>')
+    expect(html).toContain('<td><strong>x</strong></td>')
+  })
+
   it('lista e parágrafo simples continuam funcionando', () => {
     expect(markdownToHtml('- um\n- dois')).toBe('<ul><li>um</li><li>dois</li></ul>')
     expect(markdownToHtml('texto simples')).toBe('<p>texto simples</p>')
