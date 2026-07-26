@@ -48,7 +48,8 @@ brew install ffmpeg
 ### 2. Instalar o projeto
 
 ```bash
-cd ~/Projects/whisper-transcriber
+git clone git@github.com:felipemaion/MeetingTranscriptor.git
+cd MeetingTranscriptor
 ./scripts/install.sh
 source .venv/bin/activate
 ```
@@ -259,7 +260,7 @@ Para remover o serviço do backend: `./scripts/uninstall_backend_service.sh`.
 ## Estrutura do projeto
 
 ```
-whisper-transcriber/
+MeetingTranscriptor/
 ├── transcrever/             # pipeline WhisperX + CLI
 │   ├── cli.py               # CLI (Typer + Rich)
 │   ├── transcriber.py       # pipeline (diarização por canal + híbrida + pyannote)
