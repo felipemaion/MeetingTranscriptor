@@ -191,6 +191,32 @@ completa. O que ela faz hoje:
 - Configurações: URL do backend, modelo e prompt da ata, idioma, nº de
   falantes padrão, ganho do microfone, transcrições em paralelo (MAX_JOBS).
 
+### Configurar o "Gerar ata" (Claude CLI)
+
+A ata é gerada pelo [Claude Code CLI](https://claude.com/claude-code) rodando
+na sua máquina, com a **sua conta Claude** (Pro/Max) — sem API key e sem custo
+por token além da assinatura. Configuração única:
+
+```bash
+# 1) instalar o CLI (uma das opções)
+npm install -g @anthropic-ai/claude-code
+# ou: curl -fsSL https://claude.ai/install.sh | bash
+
+# 2) autenticar: rode `claude` e siga o login no navegador
+claude
+
+# 3) testar (deve responder no terminal)
+claude -p "diga oi"
+```
+
+- O backend chama o binário `claude` pelo PATH do processo. Se o serviço
+  launchd não o encontrar (ex.: instalado via nvm), defina `CLAUDE_BIN` com o
+  caminho completo (`which claude`) no ambiente do backend.
+- Sem o CLI configurado, só o botão "Gerar ata" falha — gravação e transcrição
+  continuam funcionando (essas são 100% locais).
+- O modelo usado (Sonnet/Opus/Haiku) e o prompt da ata são ajustáveis na tela
+  ⚙️ de configurações da extensão.
+
 Documentação por componente:
 
 - **Backend** (FastAPI, porta 8765): reusa o pacote `transcrever/`. Veja
