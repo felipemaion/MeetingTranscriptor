@@ -3,18 +3,39 @@
 Grave, transcreva e gere **atas de reunião** — tudo **100% local**, em
 **português brasileiro**, com identificação de falantes (diarização).
 
-Três componentes:
+## Como o projeto nasceu (e o que ele é hoje)
 
-- **Extensão Chrome** — grava Meet/Teams/Zoom (aba + microfone em estéreo),
-  transcreve pelo backend e abre a página de revisão com ata. [Detalhes abaixo](#extensão-chrome-meetingtranscriptor).
-- **Backend FastAPI** (porta 8765) — fila de transcrição que reusa o pipeline.
-- **CLI `transcrever`** — transcreve qualquer arquivo de áudio (m4a, mp3, wav,
-  mp4, ogg, flac… — qualquer formato do `ffmpeg`).
+O projeto começou como uma **CLI** (`transcrever`) para transcrever arquivos de
+áudio de reunião localmente, com [WhisperX](https://github.com/m-bain/whisperX):
+**faster-whisper** (transcrição), **wav2vec2** (alinhamento por palavra) e
+**pyannote.audio** (diarização). Depois evoluiu para uma **extensão Chrome**
+que grava a reunião ao vivo (Meet/Teams/Zoom), transcreve pelo **backend
+local** — que reusa o mesmo pipeline da CLI — e abre uma página de revisão com
+player, edição de falantes e **ata gerada por IA**.
 
-A transcrição usa [WhisperX](https://github.com/m-bain/whisperX): **faster-whisper**
-(transcrição), **wav2vec2** (alinhamento por palavra) e **pyannote.audio**
-(diarização). Seu áudio nunca sai da máquina 🔒 — a única etapa que usa um
-serviço externo é a **ata** (opcional), gerada pelo `claude` CLI da sua conta.
+Seu áudio nunca sai da máquina 🔒 — a única etapa que usa um serviço externo é
+a **ata** (opcional), gerada pelo `claude` CLI da sua conta.
+
+## Panorama para quem está chegando
+
+| Componente | O que faz | Código | Instalação / docs |
+|---|---|---|---|
+| **CLI `transcrever`** | Transcreve qualquer arquivo de áudio (m4a, mp3, wav, mp4…) com diarização | `transcrever/` | [Setup rápido](#setup-rápido) abaixo |
+| **Backend FastAPI** (porta 8765) | Fila de transcrição + geração de ata; usado pela extensão | `server/` | [`server/README.md`](server/README.md) |
+| **Extensão Chrome** | Grava a reunião (aba + mic), revisão completa, ata, biblioteca de reuniões | `extension/` | [`extension/README.md`](extension/README.md) |
+| **Contratos & prompt da ata** | Como as partes se integram; prompt padrão da ata | `docs/` | [`CONTRACTS.md`](docs/CONTRACTS.md) · [`PROMPT_ATA.md`](docs/PROMPT_ATA.md) |
+
+Roteiro de embarque:
+
+1. **Todo mundo começa igual**: instale `ffmpeg` + rode `./scripts/install.sh`
+   + login no Hugging Face ([Setup rápido](#setup-rápido)) — isso habilita o
+   pipeline de transcrição usado por CLI e backend.
+2. **Só quer transcrever um arquivo?** Use a CLI ([Uso](#uso)) e pare aqui.
+3. **Quer gravar reuniões no Chrome?** Suba o backend
+   (`./scripts/install_backend_service.sh`) e carregue a extensão
+   ([como](#extensão-chrome-meetingtranscriptor)).
+4. **Quer a ata automática?** Configure o `claude` CLI
+   ([como](#configurar-o-gerar-ata-claude-cli)).
 
 ## Setup rápido
 
