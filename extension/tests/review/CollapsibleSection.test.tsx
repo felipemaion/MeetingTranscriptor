@@ -31,3 +31,21 @@ describe('CollapsibleSection', () => {
     expect(container.querySelector('.collapsible.ata-section')).not.toBeNull()
   })
 })
+
+describe('CollapsibleSection — ações no título', () => {
+  it('renderiza as ações no header e clicá-las não recolhe a seção', () => {
+    render(
+      <CollapsibleSection
+        title="Transcrição"
+        actions={<button>Exportar TXT</button>}
+      >
+        <p>conteúdo</p>
+      </CollapsibleSection>,
+    )
+    const acao = screen.getByRole('button', { name: 'Exportar TXT' })
+    expect(acao).toBeInTheDocument()
+    fireEvent.click(acao)
+    // a seção continua aberta (a ação não é o toggle)
+    expect(screen.getByText('conteúdo')).toBeVisible()
+  })
+})

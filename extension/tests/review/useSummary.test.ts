@@ -112,6 +112,55 @@ describe('useSummary', () => {
     expect(result.current.error).toContain('Serviço indisponível')
   })
 
+  it('prepõe o cabeçalho da reunião (dados + participantes) à ata gerada', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ markdown: '## Objetivo\nAlinhar.' }),
+    }))
+
+    const meta = { title: 'Go Live', startedAt: new Date(2026, 6, 2, 16, 33).getTime(), durationMs: 60000 }
+    const { result } = renderHook(() => useSummary())
+    act(() => { result.current.generate(segments, names, meta) })
+    await waitFor(() => expect(result.current.status).toBe('done'))
+
+    expect(result.current.markdown).toContain('# Ata — Go Live')
+    expect(result.current.markdown).toContain('**Participantes:** Felipe, Ana')
+    expect(result.current.markdown).toContain('## Objetivo\nAlinhar.')
+    // O resultado salvo no histórico leva o cabeçalho junto
+    expect(result.current.result?.markdown).toBe(result.current.markdown)
+  })
+
+  it('envia o prompt customizado das configurações', async () => {
+    localStorage.setItem('app_settings', JSON.stringify({ ataPrompt: 'Resuma:\n{{TRANSCRICAO}}' }))
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ markdown: '# Ata' }),
+    }))
+
+    const { result } = renderHook(() => useSummary())
+    act(() => { result.current.generate(segments, names) })
+    await waitFor(() => expect(result.current.status).toBe('done'))
+
+    const body = JSON.parse((fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body)
+    expect(body.prompt).toBe('Resuma:\n{{TRANSCRICAO}}')
+    localStorage.clear()
+  })
+
+  it('não envia prompt quando a configuração está vazia', async () => {
+    localStorage.clear()
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ markdown: '# Ata' }),
+    }))
+
+    const { result } = renderHook(() => useSummary())
+    act(() => { result.current.generate(segments, names) })
+    await waitFor(() => expect(result.current.status).toBe('done'))
+
+    const body = JSON.parse((fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].body)
+    expect(body.prompt).toBeUndefined()
+  })
+
   it('define error em falha de rede', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('Network error')))
 

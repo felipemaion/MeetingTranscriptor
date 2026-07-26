@@ -7,6 +7,14 @@ export default function SettingsApp() {
   // MAX_JOBS vive no backend (não no localStorage): lido/gravado via /api/config.
   const [maxJobs, setMaxJobs] = useState<number | null>(null)
   const [maxJobsErr, setMaxJobsErr] = useState(false)
+  const [promptPadrao, setPromptPadrao] = useState('')
+  const [promptErr, setPromptErr] = useState(false)
+  const [nomePrompt, setNomePrompt] = useState('')
+
+  // Qual prompt está em uso: '' = padrão do servidor; nome = prompt salvo;
+  // texto sem nome correspondente = "personalizado (não salvo)".
+  const usandoPadrao = !s.ataPrompt.trim()
+  const nomeAtivo = Object.keys(s.ataPrompts).find((n) => s.ataPrompts[n] === s.ataPrompt) ?? ''
 
   function update<K extends keyof AppSettings>(key: K, value: AppSettings[K]) {
     setS(saveSettings({ [key]: value } as Partial<AppSettings>))
@@ -17,7 +25,24 @@ export default function SettingsApp() {
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d) => setMaxJobs(d.max_jobs))
       .catch(() => setMaxJobsErr(true))
+    fetch(`${backendUrl()}/api/summary/prompt`)
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => setPromptPadrao(d.prompt))
+      .catch(() => setPromptErr(true))
   }, [])
+
+  function salvarPrompt() {
+    const nome = nomePrompt.trim()
+    if (!nome) return
+    const texto = usandoPadrao ? promptPadrao : s.ataPrompt
+    setS(saveSettings({ ataPrompts: { ...s.ataPrompts, [nome]: texto }, ataPrompt: texto }))
+    setNomePrompt('')
+  }
+
+  function excluirPrompt() {
+    const { [nomeAtivo]: _removido, ...resto } = s.ataPrompts
+    setS(saveSettings({ ataPrompts: resto, ataPrompt: '' }))
+  }
 
   async function updateMaxJobs(n: number) {
     const v = Math.max(1, n)
@@ -59,6 +84,44 @@ export default function SettingsApp() {
         </select>
         <small>Modelo do Claude CLI usado em "Gerar ata".</small>
       </label>
+
+      <div className="setting">
+        <span>Prompt da ata</span>
+        <select
+          value={usandoPadrao ? '' : nomeAtivo || '__custom__'}
+          onChange={(e) => update('ataPrompt', e.target.value === '' ? '' : s.ataPrompts[e.target.value])}
+          aria-label="Prompt em uso"
+        >
+          <option value="">Padrão do servidor</option>
+          {Object.keys(s.ataPrompts).map((n) => (
+            <option key={n} value={n}>{n}</option>
+          ))}
+          {!usandoPadrao && !nomeAtivo && <option value="__custom__">personalizado (não salvo)</option>}
+        </select>
+        <textarea
+          rows={12}
+          value={usandoPadrao ? promptPadrao : s.ataPrompt}
+          onChange={(e) => update('ataPrompt', e.target.value)}
+          aria-label="Prompt da ata"
+        />
+        <small>
+          Instruções enviadas ao Claude em "Gerar ata". Use {'{{TRANSCRICAO}}'} onde a
+          transcrição deve entrar (sem o placeholder, ela é anexada ao fim). Editar o
+          texto cria uma versão personalizada; apagar tudo volta ao padrão.
+        </small>
+        <div className="prompt-actions">
+          <input
+            type="text"
+            value={nomePrompt}
+            placeholder="nome para salvar"
+            onChange={(e) => setNomePrompt(e.target.value)}
+            aria-label="Nome do prompt"
+          />
+          <button type="button" onClick={salvarPrompt} disabled={!nomePrompt.trim()}>Salvar prompt</button>
+          {nomeAtivo && <button type="button" onClick={excluirPrompt}>Excluir prompt "{nomeAtivo}"</button>}
+        </div>
+        {promptErr && <small className="error">Servidor indisponível — não foi possível carregar o prompt padrão.</small>}
+      </div>
 
       <label className="setting">
         <span>Idioma da transcrição</span>
@@ -121,7 +184,8 @@ export default function SettingsApp() {
       <p className="settings-saved" role="status">As alterações são salvas automaticamente.</p>
 
       <div className="settings-footer">
-        <button onClick={() => setS(saveSettings(DEFAULT_SETTINGS))}>Restaurar padrões</button>
+        {/* Preserva a biblioteca de prompts salvos — restaurar não deve apagá-la. */}
+        <button onClick={() => setS(saveSettings({ ...DEFAULT_SETTINGS, ataPrompts: s.ataPrompts }))}>Restaurar padrões</button>
         <a href="../review/index.html">← Minhas Reuniões</a>
       </div>
     </main>

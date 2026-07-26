@@ -5,8 +5,11 @@ import { getSettings } from '../../src/shared/settings'
 
 beforeEach(() => {
   localStorage.clear()
-  // /api/config (MAX_JOBS) — evita rede real nos testes
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ max_jobs: 1 }) }))
+  // Evita rede real: mesma resposta serve /api/config e /api/summary/prompt
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ max_jobs: 1, prompt: 'PADRÃO {{TRANSCRICAO}}' }),
+  }))
 })
 
 describe('SettingsApp', () => {
@@ -45,6 +48,61 @@ describe('SettingsApp', () => {
   it('mostra o alerta de recursos do MAX_JOBS', () => {
     render(<SettingsApp />)
     expect(screen.getByText(/pesado \(CPU \+ RAM\)/i)).toBeInTheDocument()
+  })
+
+  it('mostra o prompt padrão do servidor no campo ao abrir', async () => {
+    render(<SettingsApp />)
+    await waitFor(() =>
+      expect(screen.getByLabelText(/prompt da ata/i)).toHaveValue('PADRÃO {{TRANSCRICAO}}'))
+    // Padrão exibido, mas NÃO vira customização: nada enviado no /api/summary
+    expect(getSettings().ataPrompt).toBe('')
+  })
+
+  it('editar o campo salva como prompt customizado', () => {
+    render(<SettingsApp />)
+    const campo = screen.getByLabelText(/prompt da ata/i)
+    fireEvent.change(campo, { target: { value: 'Resuma tudo.' } })
+    expect(getSettings().ataPrompt).toBe('Resuma tudo.')
+  })
+
+  it('salva o prompt atual com nome e passa a listá-lo', async () => {
+    render(<SettingsApp />)
+    fireEvent.change(screen.getByLabelText(/prompt da ata/i), { target: { value: 'Só decisões.' } })
+    fireEvent.change(screen.getByLabelText(/nome do prompt/i), { target: { value: 'Executivo' } })
+    fireEvent.click(screen.getByRole('button', { name: /salvar prompt/i }))
+
+    expect(getSettings().ataPrompts).toEqual({ Executivo: 'Só decisões.' })
+    expect(screen.getByRole('option', { name: 'Executivo' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/prompt em uso/i)).toHaveValue('Executivo')
+  })
+
+  it('escolher um prompt salvo passa a usá-lo; escolher o padrão limpa', async () => {
+    localStorage.setItem('app_settings', JSON.stringify({
+      ataPrompts: { Curto: 'Resuma em 3 linhas.' },
+    }))
+    render(<SettingsApp />)
+
+    const seletor = screen.getByLabelText(/prompt em uso/i)
+    fireEvent.change(seletor, { target: { value: 'Curto' } })
+    expect(getSettings().ataPrompt).toBe('Resuma em 3 linhas.')
+    expect(screen.getByLabelText(/prompt da ata/i)).toHaveValue('Resuma em 3 linhas.')
+
+    fireEvent.change(seletor, { target: { value: '' } })
+    expect(getSettings().ataPrompt).toBe('')
+    await waitFor(() =>
+      expect(screen.getByLabelText(/prompt da ata/i)).toHaveValue('PADRÃO {{TRANSCRICAO}}'))
+  })
+
+  it('exclui o prompt salvo em uso e volta ao padrão', () => {
+    localStorage.setItem('app_settings', JSON.stringify({
+      ataPrompt: 'Resuma em 3 linhas.',
+      ataPrompts: { Curto: 'Resuma em 3 linhas.' },
+    }))
+    render(<SettingsApp />)
+
+    fireEvent.click(screen.getByRole('button', { name: /excluir prompt/i }))
+    expect(getSettings().ataPrompts).toEqual({})
+    expect(getSettings().ataPrompt).toBe('')
   })
 
   it('restaura os padrões', () => {

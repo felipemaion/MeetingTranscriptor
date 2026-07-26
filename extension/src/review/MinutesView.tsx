@@ -17,6 +17,9 @@ ul,ol{padding-left:1.5em}
 li{margin:0.2em 0}
 p{margin:0.6em 0}
 hr{border:none;border-top:1px solid #e5e7eb;margin:1em 0}
+table{border-collapse:collapse;width:100%;margin:0.8em 0;font-size:0.95em}
+th,td{border:1px solid #d1d5db;padding:6px 10px;text-align:left}
+th{background:#f3f4f6}
 </style>
 </head>
 <body>${html}</body>

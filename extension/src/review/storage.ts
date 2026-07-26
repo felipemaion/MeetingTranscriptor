@@ -1,4 +1,6 @@
 import type { Transcript } from './types'
+import type { SavedTranscript } from './transcriptHistory'
+import type { SavedSummary } from './summaryHistory'
 
 export interface Recording {
   id: string
@@ -8,10 +10,16 @@ export interface Recording {
   durationMs: number
   mimeType: string
   blob: Blob
-  /** Transcrição diarizada final, persistida após o passe completo. */
+  /** @deprecated Modelo antigo (1 transcrição). Migrado para `transcripts` na
+   *  leitura (ver transcriptHistory.lerHistorico). Mantido p/ compatibilidade. */
   transcript?: Transcript
-  /** Ata/resumo em Markdown, persistida após "Gerar ata". */
+  /** Histórico de transcrições, da mais antiga à mais recente, cada uma datada. */
+  transcripts?: SavedTranscript[]
+  /** @deprecated Modelo antigo (1 ata). Migrado para `summaries` na leitura
+   *  (ver summaryHistory.lerHistoricoAtas). Mantido p/ compatibilidade. */
   summary?: string
+  /** Histórico de atas, da mais antiga à mais recente, cada uma com data e modelo. */
+  summaries?: SavedSummary[]
 }
 
 export interface RecordingMeta extends Omit<Recording, 'blob'> {}

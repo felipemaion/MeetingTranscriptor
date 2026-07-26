@@ -3,6 +3,7 @@ import os
 import queue
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 from typing import Optional
 
@@ -107,7 +108,10 @@ async def transcribe(
     tmp.write(conteudo)
     tmp.flush()
 
-    opcoes_dict = {}
+    # Gravações da extensão trazem aba e microfone em canais separados; ligamos
+    # a diarização por canal (estéreo → quem falou sem pyannote). Áudio mono cai
+    # automaticamente no pyannote.
+    opcoes_dict = {"diarizar_por_canal": True}
     if language:
         opcoes_dict["idioma"] = language
     if min_speakers is not None:
@@ -198,6 +202,8 @@ _PROMPT_ATA_DEFAULT = Path(__file__).parent.parent / "docs" / "PROMPT_ATA.md"
 class SummaryRequest(BaseModel):
     transcript: str
     model: str = "sonnet"
+    # Prompt customizado (configurações do app). Vazio/None = padrão do PROMPT_ATA.md.
+    prompt: str | None = None
 
     @field_validator("transcript")
     @classmethod
@@ -207,41 +213,84 @@ class SummaryRequest(BaseModel):
         return v
 
 
-@app.post("/api/summary")
-def gerar_resumo(req: SummaryRequest):
+# Quantas atas estão sendo geradas agora. A ata é um POST síncrono (sem job na
+# fila), então a UI não sabe, ao recarregar, que uma geração está em curso —
+# este contador (exposto em /api/summary/active) resolve isso. Thread-safe
+# porque endpoints sync do FastAPI rodam num threadpool.
+_summary_lock = threading.Lock()
+_summaries_ativas = 0
+
+
+def _inc_summary() -> None:
+    global _summaries_ativas
+    with _summary_lock:
+        _summaries_ativas += 1
+
+
+def _dec_summary() -> None:
+    global _summaries_ativas
+    with _summary_lock:
+        _summaries_ativas = max(0, _summaries_ativas - 1)
+
+
+@app.get("/api/summary/active")
+def summary_active():
+    """Quantas atas estão sendo geradas — a UI desabilita 'Gerar ata' se > 0."""
+    return {"active": _summaries_ativas}
+
+
+def _prompt_padrao() -> str:
+    """Corpo do PROMPT_ATA.md (após o primeiro `---`), sem o cabeçalho de
+    documentação — senão o CLI trata o texto sobre o próprio arquivo como
+    contexto e não gera a ata."""
     prompt_path = Path(os.environ.get("PROMPT_ATA_PATH", str(_PROMPT_ATA_DEFAULT)))
     try:
         template = prompt_path.read_text(encoding="utf-8")
     except FileNotFoundError:
         raise HTTPException(status_code=500, detail={"error": f"PROMPT_ATA.md não encontrado: {prompt_path}"})
+    return template.split("\n---\n", 1)[-1].strip()
 
-    # Usa só o corpo do prompt (após o primeiro `---`), descartando o cabeçalho
-    # de documentação do arquivo — senão o CLI trata o texto sobre o próprio
-    # arquivo como contexto e não gera a ata.
-    corpo = template.split("\n---\n", 1)[-1].strip()
-    prompt = corpo.replace("{{TRANSCRICAO}}", req.transcript)
-    claude_bin = os.environ.get("CLAUDE_BIN", "claude")
-    cmd = [claude_bin, "-p", "--model", req.model]
 
+@app.get("/api/summary/prompt")
+def summary_prompt():
+    """Prompt padrão da ata — a UI usa como base para o prompt customizado."""
+    return {"prompt": _prompt_padrao()}
+
+
+@app.post("/api/summary")
+def gerar_resumo(req: SummaryRequest):
+    _inc_summary()
     try:
-        resultado = subprocess.run(
-            cmd,
-            input=prompt,
-            capture_output=True,
-            text=True,
-            timeout=180,
-            # Diretório neutro: evita carregar o CLAUDE.md do projeto, que faria
-            # o claude agir como assistente de código em vez de gerar a ata.
-            cwd=tempfile.gettempdir(),
-        )
-    except subprocess.TimeoutExpired:
-        raise HTTPException(status_code=504, detail={"error": "Timeout ao executar o claude CLI (>180s)"})
+        corpo = req.prompt.strip() if req.prompt and req.prompt.strip() else _prompt_padrao()
+        if "{{TRANSCRICAO}}" in corpo:
+            prompt = corpo.replace("{{TRANSCRICAO}}", req.transcript)
+        else:
+            # Prompt customizado sem placeholder: anexa a transcrição ao fim.
+            prompt = f"{corpo}\n\nTranscrição:\n{req.transcript}"
+        claude_bin = os.environ.get("CLAUDE_BIN", "claude")
+        cmd = [claude_bin, "-p", "--model", req.model]
 
-    if resultado.returncode != 0:
-        erro = resultado.stderr.strip() or f"claude CLI encerrou com código {resultado.returncode}"
-        raise HTTPException(status_code=500, detail={"error": erro})
+        try:
+            resultado = subprocess.run(
+                cmd,
+                input=prompt,
+                capture_output=True,
+                text=True,
+                timeout=180,
+                # Diretório neutro: evita carregar o CLAUDE.md do projeto, que faria
+                # o claude agir como assistente de código em vez de gerar a ata.
+                cwd=tempfile.gettempdir(),
+            )
+        except subprocess.TimeoutExpired:
+            raise HTTPException(status_code=504, detail={"error": "Timeout ao executar o claude CLI (>180s)"})
 
-    return {"markdown": resultado.stdout}
+        if resultado.returncode != 0:
+            erro = resultado.stderr.strip() or f"claude CLI encerrou com código {resultado.returncode}"
+            raise HTTPException(status_code=500, detail={"error": erro})
+
+        return {"markdown": resultado.stdout}
+    finally:
+        _dec_summary()
 
 
 @app.get("/api/jobs/{job_id}/result")

@@ -145,6 +145,40 @@ body {
 .btn-danger { color: var(--danger); border-color: #f3c2c2; }
 .btn-danger:hover { background: #fef2f2; border-color: var(--danger); }
 
+.transcribe-start button:disabled,
+.transcribe-start input:disabled { opacity: 0.5; cursor: not-allowed; }
+.transcribe-busy { font-size: 0.8rem; color: var(--muted); font-style: italic; }
+
+/* Histórico de transcrições (versões datadas) */
+.transcript-versions { margin: 4px 0 12px; }
+.transcript-versions-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.transcript-versions-list li { display: flex; align-items: center; gap: 2px; border: 1px solid #d1d5db; border-radius: 6px; overflow: hidden; }
+.transcript-versions-list li.ativa { border-color: var(--accent, #2563eb); background: #eff6ff; }
+.transcript-version { border: none; background: transparent; padding: 4px 8px; font-size: 0.78rem; cursor: pointer; color: #374151; }
+.transcript-versions-list li.ativa .transcript-version { font-weight: 600; color: var(--accent, #2563eb); }
+.transcript-delete { border: none; background: transparent; padding: 4px 6px; cursor: pointer; font-size: 0.78rem; }
+.summary-versions { margin: 0 0 12px; }
+
+/* Localizar e substituir na transcrição */
+.find-replace { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.find-replace-input { padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.82rem; min-width: 140px; }
+.find-replace button { font-size: 0.8rem; padding: 5px 10px; }
+.find-replace button:disabled { opacity: 0.5; cursor: not-allowed; }
+.find-replace-count { font-size: 0.78rem; color: var(--muted); }
+
+/* Edição inline do trecho da transcrição */
+.text-editable { cursor: text; border-radius: 3px; }
+.text-editable:hover { background: #f1f5f9; box-shadow: inset 0 -1px 0 #cbd5e1; }
+.text-edit {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 4px 6px;
+  border: 1px solid var(--accent, #2563eb);
+  border-radius: 6px;
+  resize: vertical;
+}
+
 /* Progresso da transcrição */
 .progress {
   display: flex;
@@ -282,6 +316,12 @@ button:hover { background: var(--bg); border-color: #c4c9d2; }
   padding: 7px 9px; border: 1px solid #d1d5db; border-radius: 7px; font-size: 0.9rem;
 }
 .setting input[type="range"] { padding: 0; }
+.setting textarea {
+  padding: 7px 9px; border: 1px solid #d1d5db; border-radius: 7px;
+  font-size: 0.82rem; font-family: ui-monospace, monospace; resize: vertical;
+}
+.prompt-actions { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+.prompt-actions input { flex: 1; }
 .setting small { color: var(--muted); font-size: 0.78rem; }
 .setting small.warn { color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 6px 8px; }
 .settings-saved { color: #16a34a; font-size: 0.82rem; margin: 6px 0 16px; }
@@ -304,21 +344,32 @@ button:hover { background: var(--bg); border-color: #c4c9d2; }
   overflow: hidden;
 }
 .collapsible-header {
-  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 14px;
+  background: #f9fafb;
+  flex-wrap: wrap;
+}
+.collapsible-header:hover { background: #f3f4f6; }
+.collapsible-toggle {
+  flex: 1;
+  min-width: 120px;
   display: flex;
   align-items: center;
   gap: 8px;
   text-align: left;
-  padding: 10px 14px;
-  background: #f9fafb;
+  padding: 4px 0;
+  background: none;
   border: none;
-  border-radius: 0;
   font-weight: 700;
   font-size: 0.92rem;
   cursor: pointer;
 }
-.collapsible-header:hover { background: #f3f4f6; }
 .collapsible-title { flex: 1; }
+.collapsible-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.collapsible-actions button { font-size: 0.78rem; padding: 4px 8px; }
+.collapsible-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
 .chevron { color: var(--muted); transition: transform 0.12s; display: inline-block; }
 .chevron.open { transform: rotate(90deg); }
 .collapsible-body { padding: 12px 14px; }
@@ -350,6 +401,9 @@ button:hover { background: var(--bg); border-color: #c4c9d2; }
 .minutes-content ol { padding-left: 1.4em; margin: 0.5em 0; }
 .minutes-content li { margin: 0.2em 0; }
 .minutes-content hr { border: none; border-top: 1px solid var(--border); margin: 1em 0; }
+.minutes-content table { border-collapse: collapse; width: 100%; margin: 0.8em 0; font-size: 0.9em; }
+.minutes-content th, .minutes-content td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+.minutes-content th { background: #f3f4f6; }
 
 /* Loading inline */
 .summary-loading { font-size: 0.82rem; color: var(--muted); align-self: center; }
@@ -357,6 +411,11 @@ button:hover { background: var(--bg); border-color: #c4c9d2; }
 /* === Print: mostra só a ata (que agora fica dentro de uma sanfona) === */
 @media print {
   body { background: #fff; }
+  /* Solta a altura/overflow dos ancestrais: sem isso o container de scroll
+     (altura de viewport) corta a impressão em UMA página. */
+  html, body { height: auto !important; overflow: visible !important; }
+  .review-app { height: auto !important; overflow: visible !important; display: block !important; }
+  .review-content { flex: none !important; height: auto !important; overflow: visible !important; }
   .sidebar,
   .review-content > *:not(.recording-view),
   .recording-view > *:not(.ata-section) {
@@ -370,4 +429,5 @@ button:hover { background: var(--bg); border-color: #c4c9d2; }
   .minutes-view { border-top: none; padding-top: 0; }
   .minutes-content { border: none; padding: 0; }
   .minutes-actions { display: none !important; }
+  .summary-versions { display: none !important; }
 }

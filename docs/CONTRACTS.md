@@ -40,6 +40,26 @@ Rótulo de exibição: `SPEAKER_00` → "Falante 1", `SPEAKER_01` → "Falante 2
 - Fila em memória. Paralelismo configurável por `MAX_JOBS` (default **1**).
   WhisperX é pesado (CPU+RAM); valores altos saturam a máquina.
 
+### 2.1 Estratégia de diarização (quem falou)
+
+O backend liga `diarizar_por_canal` para gravações da extensão, que trazem a
+**aba no canal esquerdo (remotos)** e o **microfone no direito (você)**. A partir
+disso, e do `min_speakers`/`max_speakers` que a UI envia (campo "Nº de falantes"):
+
+- **≤ 2 falantes (ou sem dica)** → **por canal**, determinístico e sem token:
+  você (mic) × remotos (aba). Rótulos: remotos primeiro, você no **último** índice.
+- **> 2 falantes** → **híbrido**: o canal ainda garante você × remotos, e o
+  **pyannote roda só no canal da aba isolado** para subdividir os remotos, com o
+  teto reduzido em 1 (1 falante reservado para você). Degrada para você × remotos
+  se o pyannote faltar/falhar.
+- **Áudio mono** (import de mp3/m4a, `tabOnly`) → **pyannote** sobre o mix
+  completo (sem separação física; honra `min/max_speakers`).
+
+Limite honesto: vários remotos chegam **mixados na mesma aba** (o Meet já os junta
+num só stream). O canal nunca confunde você com um remoto, mas separar um remoto
+do outro depende do pyannote sobre áudio comprimido — imperfeito. A reatribuição
+manual por linha na review-ui é o remate.
+
 ## 3. Storage da extensão (IndexedDB)
 
 - DB: `mtt`, versão 1. Store: `recordings` (keyPath `id`).
@@ -108,11 +128,18 @@ API key, sem custo por token). Roda localmente o CLI; o Claude não é offline.
 
 | Método | Rota | Corpo / Resposta |
 |--------|------|------------------|
-| POST | `/api/summary` | `{ "transcript": "Falante: fala\\n...", "model"?: "sonnet" }` → `{ "markdown": "..." }` |
+| POST | `/api/summary` | `{ "transcript": "Falante: fala\\n...", "model"?: "sonnet", "prompt"?: "..." }` → `{ "markdown": "..." }` |
+| GET | `/api/summary/prompt` | → `{ "prompt": "..." }` (prompt padrão, para a UI editar) |
 
 - O backend lê o prompt de `docs/PROMPT_ATA.md`, substitui `{{TRANSCRICAO}}` pela
   transcrição e executa `claude -p` (modelo padrão `sonnet`), passando o prompt
   por **stdin** (transcrições longas estouram o limite de argumento).
+- `prompt` no corpo (opcional) substitui o padrão — vem das configurações da
+  extensão (`ataPrompt`, localStorage; vazio = padrão). Se o prompt customizado
+  não tiver `{{TRANSCRICAO}}`, a transcrição é anexada ao fim.
+- A tela ⚙️ mostra o prompt **em uso** (o padrão vem de `GET /api/summary/prompt`)
+  e mantém uma biblioteca de prompts nomeados em `ataPrompts` (localStorage,
+  nome → texto); o seletor troca entre "Padrão do servidor" e os salvos.
 - Requer o `claude` no PATH do processo do backend (autenticado no Max). Caminho
   configurável por env `CLAUDE_BIN`. Timeout generoso (~180s); erro → `{error}`.
 - A review-ui monta `transcript` a partir dos segmentos exibidos + nomes

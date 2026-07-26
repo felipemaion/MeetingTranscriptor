@@ -31,6 +31,7 @@ uvicorn server.app:app --host 127.0.0.1 --port 8765 --reload
 | `GET` | `/api/jobs` | Lista os jobs (status/stage/progress) |
 | `POST` | `/api/stream/chunk` | Transcrição rápida de trecho (preview) |
 | `POST` | `/api/summary` | Gera ata via `claude` CLI → `{markdown}` |
+| `GET` | `/api/summary/prompt` | Prompt padrão da ata (base para customizar) |
 
 ### Paralelismo (`MAX_JOBS`)
 
@@ -48,7 +49,9 @@ núcleos/RAM disponíveis.
 ### POST /api/summary
 
 Requer o [Claude CLI](https://claude.ai/code) instalado e autenticado (`claude`
-no PATH, ou configure `CLAUDE_BIN`). Usa o prompt de `docs/PROMPT_ATA.md`.
+no PATH, ou configure `CLAUDE_BIN`). Usa o prompt de `docs/PROMPT_ATA.md`, ou o
+`prompt` opcional do corpo (configurável na tela ⚙️ da extensão; se ele não
+contiver `{{TRANSCRICAO}}`, a transcrição é anexada ao fim).
 
 ```bash
 curl -s http://127.0.0.1:8765/api/summary \

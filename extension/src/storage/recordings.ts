@@ -2,6 +2,18 @@ const DB_NAME = 'mtt'
 const DB_VERSION = 1
 const STORE = 'recordings'
 
+/**
+ * Intervalo em que um participante esteve "falando" na UI da reunião, lido do
+ * DOM da aba (Meet/Teams/Zoom). Tempos relativos a `Recording.startedAt`, em ms
+ * — mesmo t=0 dos timestamps da transcrição, o que permite fundir nome (DOM) com
+ * as fronteiras de turno da diarização. Ver content/activeSpeaker/.
+ */
+export interface SpeakerEvent {
+  name: string
+  startMs: number
+  endMs: number
+}
+
 export interface Recording {
   id: string
   title: string
@@ -13,6 +25,8 @@ export interface Recording {
   /** Preenchidos pela review-ui após transcrever / gerar ata (ver review/storage.ts). */
   transcript?: unknown
   summary?: string
+  /** Timeline de falante ativo capturada do DOM durante a gravação. */
+  speakerTimeline?: SpeakerEvent[]
 }
 
 export type RecordingMeta = Omit<Recording, 'blob'>

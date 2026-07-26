@@ -1,4 +1,5 @@
 import type { Segment, SpeakerNames } from './types'
+import EditableSegmentText from './EditableSegmentText'
 
 interface Props {
   segments: Segment[]
@@ -9,6 +10,10 @@ interface Props {
   speakers?: string[]
   /** Reatribui o falante de um conjunto de segmentos (o turno clicado). */
   onReassign?: (segmentIds: number[], speakerId: string) => void
+  /** Edita o texto de um segmento (correção manual). Habilita a edição inline. */
+  onEditText?: (segmentId: number, text: string) => void
+  /** Chamado ao iniciar a edição de um trecho — usado para pausar o áudio. */
+  onEditStart?: () => void
 }
 
 function formatTime(secs: number): string {
@@ -35,6 +40,7 @@ export function nextSpeakerId(speakers: string[]): string {
 
 export default function TranscriptView({
   segments, speakerNames, activeSeg, onSegClick, speakers = [], onReassign,
+  onEditText, onEditStart,
 }: Props) {
   return (
     <div className="transcript-view">
@@ -74,7 +80,15 @@ export default function TranscriptView({
                 {speakerChanged ? `${speakerLabel(seg.speaker, speakerNames)}:` : ''}
               </span>
             )}
-            <span className="text">{seg.text}</span>
+            {onEditText ? (
+              <EditableSegmentText
+                value={seg.text}
+                onSave={(t) => onEditText(seg.id, t)}
+                onEditStart={onEditStart}
+              />
+            ) : (
+              <span className="text">{seg.text}</span>
+            )}
           </div>
         )
       })}

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import TranscriptView from '../../src/review/TranscriptView'
 import type { Segment } from '../../src/review/types'
@@ -72,5 +72,34 @@ describe('TranscriptView', () => {
     const line = document.querySelector('.transcript-line')!
     line.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     expect(onClick).toHaveBeenCalledWith(segments[0])
+  })
+})
+
+describe('TranscriptView — edição inline do trecho', () => {
+  it('com onEditText, editar um trecho pausa o áudio e salva no blur', () => {
+    const onEditText = vi.fn()
+    const onEditStart = vi.fn()
+    render(
+      <TranscriptView
+        segments={segments}
+        speakerNames={{}}
+        activeSeg={null}
+        onSegClick={() => {}}
+        onEditText={onEditText}
+        onEditStart={onEditStart}
+      />,
+    )
+    fireEvent.click(screen.getByText('Boa tarde.'))
+    expect(onEditStart).toHaveBeenCalled() // pausou o áudio
+    const ta = screen.getByRole('textbox', { name: /editar trecho/i })
+    fireEvent.change(ta, { target: { value: 'Boa tarde a todos.' } })
+    fireEvent.blur(ta)
+    expect(onEditText).toHaveBeenCalledWith(0, 'Boa tarde a todos.')
+  })
+
+  it('sem onEditText o texto não é editável (span simples)', () => {
+    render(<TranscriptView segments={segments} speakerNames={{}} activeSeg={null} onSegClick={() => {}} />)
+    fireEvent.click(screen.getByText('Boa tarde.'))
+    expect(screen.queryByRole('textbox', { name: /editar trecho/i })).toBeNull()
   })
 })

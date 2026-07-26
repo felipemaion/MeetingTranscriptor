@@ -110,3 +110,58 @@ def test_summary_prompt_ata_nao_encontrado(monkeypatch, tmp_path):
     resp = client.post("/api/summary", json={"transcript": TRANSCRICAO})
     assert resp.status_code == 500
     assert "error" in resp.json()["detail"]
+
+
+def test_summary_prompt_customizado_substitui_placeholder():
+    """prompt no body substitui o padrão; {{TRANSCRICAO}} vira a transcrição."""
+    mock_result = MagicMock()
+    mock_result.stdout = "ata"
+    mock_result.returncode = 0
+
+    with patch("server.app.subprocess.run", return_value=mock_result) as mock_run:
+        resp = client.post(
+            "/api/summary",
+            json={"transcript": TRANSCRICAO, "prompt": "Resuma em 3 linhas:\n{{TRANSCRICAO}}"},
+        )
+
+    assert resp.status_code == 200
+    entrada = mock_run.call_args.kwargs["input"]
+    assert entrada == f"Resuma em 3 linhas:\n{TRANSCRICAO}"
+
+
+def test_summary_prompt_customizado_sem_placeholder_anexa_transcricao():
+    """Sem {{TRANSCRICAO}} no prompt customizado, a transcrição é anexada ao fim."""
+    mock_result = MagicMock()
+    mock_result.stdout = "ata"
+    mock_result.returncode = 0
+
+    with patch("server.app.subprocess.run", return_value=mock_result) as mock_run:
+        client.post("/api/summary", json={"transcript": TRANSCRICAO, "prompt": "Resuma."})
+
+    entrada = mock_run.call_args.kwargs["input"]
+    assert entrada.startswith("Resuma.")
+    assert TRANSCRICAO in entrada
+
+
+def test_summary_prompt_vazio_usa_padrao():
+    """prompt vazio/em branco cai no padrão do PROMPT_ATA.md."""
+    mock_result = MagicMock()
+    mock_result.stdout = "ata"
+    mock_result.returncode = 0
+
+    with patch("server.app.subprocess.run", return_value=mock_result) as mock_run:
+        client.post("/api/summary", json={"transcript": TRANSCRICAO, "prompt": "   "})
+
+    entrada = mock_run.call_args.kwargs["input"]
+    assert "secretário de atas" in entrada
+    assert TRANSCRICAO in entrada
+
+
+def test_get_summary_prompt_retorna_padrao():
+    """GET /api/summary/prompt devolve o corpo do prompt padrão (sem o cabeçalho)."""
+    resp = client.get("/api/summary/prompt")
+    assert resp.status_code == 200
+    prompt = resp.json()["prompt"]
+    assert "{{TRANSCRICAO}}" in prompt
+    assert "secretário de atas" in prompt
+    assert "Lições do primeiro teste" not in prompt

@@ -44,6 +44,37 @@ describe('clearBadge', () => {
   })
 })
 
+describe('aba já fechada (chrome.action.* rejeita "No tab with id")', () => {
+  // chrome.action.* com tabId devolve promise que REJEITA se a aba fechou entre
+  // o evento e a chamada. Sem catch, vira "Uncaught (in promise)" no SW.
+  function mockActionPromises() {
+    const catches: Array<ReturnType<typeof vi.fn>> = []
+    const call = () => {
+      const c = vi.fn()
+      catches.push(c)
+      return { catch: c }
+    }
+    return {
+      cr: { action: { setBadgeText: vi.fn(call), setBadgeBackgroundColor: vi.fn(call), setTitle: vi.fn(call) } },
+      catches,
+    }
+  }
+
+  it('showMeetingBadge trata a rejeição de todas as chamadas', () => {
+    const { cr, catches } = mockActionPromises()
+    showMeetingBadge(cr as unknown as typeof chrome, 7)
+    expect(catches).toHaveLength(3)
+    catches.forEach((c) => expect(c).toHaveBeenCalled())
+  })
+
+  it('clearBadge trata a rejeição de todas as chamadas', () => {
+    const { cr, catches } = mockActionPromises()
+    clearBadge(cr as unknown as typeof chrome, 7)
+    expect(catches).toHaveLength(2)
+    catches.forEach((c) => expect(c).toHaveBeenCalled())
+  })
+})
+
 describe('updateMeetingBadge (detecção por URL)', () => {
   it('mostra REC? na aba quando é URL de reunião e não está gravando', () => {
     const cr = mockAction()
