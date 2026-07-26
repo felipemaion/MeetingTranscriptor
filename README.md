@@ -1,14 +1,20 @@
-# 🎙️ whisper-transcriber
+# 🎙️ MeetingTranscriptor
 
-Transcrição **100% local** de reuniões em **português brasileiro** + identificação de falantes (diarização). Usa [WhisperX](https://github.com/m-bain/whisperX), que combina:
+Grave, transcreva e gere **atas de reunião** — tudo **100% local**, em
+**português brasileiro**, com identificação de falantes (diarização).
 
-- **faster-whisper** (CTranslate2 + Whisper) — transcrição rápida
-- **wav2vec2** — alinhamento preciso por palavra
-- **pyannote.audio** — separação por falante (quem falou cada trecho)
+Três componentes:
 
-Aceita qualquer formato suportado pelo `ffmpeg`: **m4a, mp3, wav, mp4, ogg, flac…**
+- **Extensão Chrome** — grava Meet/Teams/Zoom (aba + microfone em estéreo),
+  transcreve pelo backend e abre a página de revisão com ata. [Detalhes abaixo](#extensão-chrome-meetingtranscriptor).
+- **Backend FastAPI** (porta 8765) — fila de transcrição que reusa o pipeline.
+- **CLI `transcrever`** — transcreve qualquer arquivo de áudio (m4a, mp3, wav,
+  mp4, ogg, flac… — qualquer formato do `ffmpeg`).
 
-Tudo open-source / gratuito. Seu áudio nunca sai da máquina. 🔒
+A transcrição usa [WhisperX](https://github.com/m-bain/whisperX): **faster-whisper**
+(transcrição), **wav2vec2** (alinhamento por palavra) e **pyannote.audio**
+(diarização). Seu áudio nunca sai da máquina 🔒 — a única etapa que usa um
+serviço externo é a **ata** (opcional), gerada pelo `claude` CLI da sua conta.
 
 ## Setup rápido
 
@@ -160,10 +166,32 @@ Para reuniões longas, **`distil-large-v3`** costuma ser o melhor custo/benefíc
 
 ## Extensão Chrome (MeetingTranscriptor)
 
-Além da CLI, o projeto inclui uma **extensão Chrome** que grava reuniões
-(Meet/Teams/Zoom), transcreve com falantes pelo backend local e abre uma
-página de revisão com player sincronizado, edição de nomes, **ata** e
-biblioteca de reuniões (transcrição/ata salvas reaparecem ao voltar).
+Extensão que grava reuniões (Meet/Teams/Zoom) e abre uma página de revisão
+completa. O que ela faz hoje:
+
+**Gravação e falantes**
+- Grava **aba + microfone em canais separados** (estéreo): você é identificado
+  deterministicamente pelo canal do mic.
+- Pedindo **mais de 2 falantes**, a diarização vira **híbrida**: o pyannote
+  subdivide só o canal remoto (os participantes da chamada) — ver CONTRACTS §2.1.
+- Renomear falantes (persistido por reunião), reatribuir falante por linha,
+  edição inline do texto, **localizar e substituir**.
+
+**Ata de reunião** (via `claude` CLI — requer instalado e autenticado)
+- Prompt padrão profissional: resumo executivo, decisões e **tabela de tarefas
+  com responsável e prazo** ("em aberto" quando não dito).
+- **Cabeçalho automático** com título, data, duração e participantes.
+- **Prompt configurável** na tela ⚙️: mostra o prompt em uso, salva prompts
+  nomeados e alterna entre eles e o padrão.
+- Exporta **copiar / .md / .html / PDF**; histórico de atas por reunião.
+
+**Persistência e revisão**
+- Biblioteca de reuniões (IndexedDB): transcrição, ata e histórico de versões
+  reaparecem ao reabrir. Player sincronizado com a transcrição.
+- Configurações: URL do backend, modelo e prompt da ata, idioma, nº de
+  falantes padrão, ganho do microfone, transcrições em paralelo (MAX_JOBS).
+
+Documentação por componente:
 
 - **Backend** (FastAPI, porta 8765): reusa o pacote `transcrever/`. Veja
   [`server/README.md`](server/README.md).
@@ -185,21 +213,21 @@ Para remover o serviço do backend: `./scripts/uninstall_backend_service.sh`.
 
 ```
 whisper-transcriber/
-├── transcrever/
-│   ├── __init__.py
-│   ├── __main__.py
-│   ├── cli.py             # CLI (Typer + Rich)
-│   ├── transcriber.py     # Pipeline WhisperX (diarização por canal + híbrida + pyannote)
-│   ├── diarizacao_canais.py # Diarização por canal (aba=L/mic=R) + combinar_falantes
-│   └── formatters.py      # Exportadores TXT / SRT / VTT / JSON com falantes
-├── scripts/
-│   └── install.sh
-├── exemplos/              # áudios para testar
-├── saidas/                # arquivos gerados (ignorado pelo git)
-├── requirements.txt
-├── pyproject.toml
-├── .env.example
-└── README.md
+├── transcrever/             # pipeline WhisperX + CLI
+│   ├── cli.py               # CLI (Typer + Rich)
+│   ├── transcriber.py       # pipeline (diarização por canal + híbrida + pyannote)
+│   ├── diarizacao_canais.py # diarização por canal (aba=L/mic=R) + combinar_falantes
+│   └── formatters.py        # exportadores TXT / SRT / VTT / JSON com falantes
+├── server/                  # API FastAPI (porta 8765) — fila de jobs, ata via claude CLI
+├── extension/               # extensão Chrome (MV3) — captura + revisão (React)
+│   └── src/review/          # página de revisão: player, falantes, ata, histórico
+├── docs/
+│   ├── CONTRACTS.md         # contratos de integração entre os componentes
+│   └── PROMPT_ATA.md        # prompt padrão da ata (sobrescritível na tela ⚙️)
+├── tests/                   # pytest (pipeline + server); testes da extensão em extension/tests/
+├── scripts/                 # install.sh, serviço launchd do backend
+├── exemplos/                # áudios para testar
+└── saidas/                  # arquivos gerados pela CLI (ignorado pelo git)
 ```
 
 ## Tudo open-source / gratuito
