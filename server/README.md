@@ -48,8 +48,9 @@ núcleos/RAM disponíveis.
 
 ### POST /api/summary
 
-Requer o [Claude CLI](https://claude.ai/code) instalado e autenticado (`claude`
-no PATH, ou configure `CLAUDE_BIN`). Usa o prompt de `docs/PROMPT_ATA.md`, ou o
+Requer o [Claude CLI](https://claude.com/claude-code) instalado e autenticado
+(`claude` no PATH, ou configure `CLAUDE_BIN`) — passo a passo em
+"Configurar o Gerar ata" no [README da raiz](../README.md). Usa o prompt de `docs/PROMPT_ATA.md`, ou o
 `prompt` opcional do corpo (configurável na tela ⚙️ da extensão; se ele não
 contiver `{{TRANSCRICAO}}`, a transcrição é anexada ao fim).
 

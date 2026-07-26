@@ -1,14 +1,41 @@
-# 🎙️ whisper-transcriber
+# 🎙️ MeetingTranscriptor
 
-Transcrição **100% local** de reuniões em **português brasileiro** + identificação de falantes (diarização). Usa [WhisperX](https://github.com/m-bain/whisperX), que combina:
+Grave, transcreva e gere **atas de reunião** — tudo **100% local**, em
+**português brasileiro**, com identificação de falantes (diarização).
 
-- **faster-whisper** (CTranslate2 + Whisper) — transcrição rápida
-- **wav2vec2** — alinhamento preciso por palavra
-- **pyannote.audio** — separação por falante (quem falou cada trecho)
+## Como o projeto nasceu (e o que ele é hoje)
 
-Aceita qualquer formato suportado pelo `ffmpeg`: **m4a, mp3, wav, mp4, ogg, flac…**
+O projeto começou como uma **CLI** (`transcrever`) para transcrever arquivos de
+áudio de reunião localmente, com [WhisperX](https://github.com/m-bain/whisperX):
+**faster-whisper** (transcrição), **wav2vec2** (alinhamento por palavra) e
+**pyannote.audio** (diarização). Depois evoluiu para uma **extensão Chrome**
+que grava a reunião ao vivo (Meet/Teams/Zoom), transcreve pelo **backend
+local** — que reusa o mesmo pipeline da CLI — e abre uma página de revisão com
+player, edição de falantes e **ata gerada por IA**.
 
-Tudo open-source / gratuito. Seu áudio nunca sai da máquina. 🔒
+Seu áudio nunca sai da máquina 🔒 — a única etapa que usa um serviço externo é
+a **ata** (opcional), gerada pelo `claude` CLI da sua conta.
+
+## Panorama para quem está chegando
+
+| Componente | O que faz | Código | Instalação / docs |
+|---|---|---|---|
+| **CLI `transcrever`** | Transcreve qualquer arquivo de áudio (m4a, mp3, wav, mp4…) com diarização | `transcrever/` | [Setup rápido](#setup-rápido) abaixo |
+| **Backend FastAPI** (porta 8765) | Fila de transcrição + geração de ata; usado pela extensão | `server/` | [`server/README.md`](server/README.md) |
+| **Extensão Chrome** | Grava a reunião (aba + mic), revisão completa, ata, biblioteca de reuniões | `extension/` | [`extension/README.md`](extension/README.md) |
+| **Contratos & prompt da ata** | Como as partes se integram; prompt padrão da ata | `docs/` | [`CONTRACTS.md`](docs/CONTRACTS.md) · [`PROMPT_ATA.md`](docs/PROMPT_ATA.md) |
+
+Roteiro de embarque:
+
+1. **Todo mundo começa igual**: instale `ffmpeg` + rode `./scripts/install.sh`
+   + login no Hugging Face ([Setup rápido](#setup-rápido)) — isso habilita o
+   pipeline de transcrição usado por CLI e backend.
+2. **Só quer transcrever um arquivo?** Use a CLI ([Uso](#uso)) e pare aqui.
+3. **Quer gravar reuniões no Chrome?** Suba o backend
+   (`./scripts/install_backend_service.sh`) e carregue a extensão
+   ([como](#extensão-chrome-meetingtranscriptor)).
+4. **Quer a ata automática?** Configure o `claude` CLI
+   ([como](#configurar-o-gerar-ata-claude-cli)).
 
 ## Setup rápido
 
@@ -21,7 +48,8 @@ brew install ffmpeg
 ### 2. Instalar o projeto
 
 ```bash
-cd ~/Projects/whisper-transcriber
+git clone git@github.com:felipemaion/MeetingTranscriptor.git
+cd MeetingTranscriptor
 ./scripts/install.sh
 source .venv/bin/activate
 ```
@@ -160,10 +188,58 @@ Para reuniões longas, **`distil-large-v3`** costuma ser o melhor custo/benefíc
 
 ## Extensão Chrome (MeetingTranscriptor)
 
-Além da CLI, o projeto inclui uma **extensão Chrome** que grava reuniões
-(Meet/Teams/Zoom), transcreve com falantes pelo backend local e abre uma
-página de revisão com player sincronizado, edição de nomes, **ata** e
-biblioteca de reuniões (transcrição/ata salvas reaparecem ao voltar).
+Extensão que grava reuniões (Meet/Teams/Zoom) e abre uma página de revisão
+completa. O que ela faz hoje:
+
+**Gravação e falantes**
+- Grava **aba + microfone em canais separados** (estéreo): você é identificado
+  deterministicamente pelo canal do mic.
+- Pedindo **mais de 2 falantes**, a diarização vira **híbrida**: o pyannote
+  subdivide só o canal remoto (os participantes da chamada) — ver CONTRACTS §2.1.
+- Renomear falantes (persistido por reunião), reatribuir falante por linha,
+  edição inline do texto, **localizar e substituir**.
+
+**Ata de reunião** (via `claude` CLI — requer instalado e autenticado)
+- Prompt padrão profissional: resumo executivo, decisões e **tabela de tarefas
+  com responsável e prazo** ("em aberto" quando não dito).
+- **Cabeçalho automático** com título, data, duração e participantes.
+- **Prompt configurável** na tela ⚙️: mostra o prompt em uso, salva prompts
+  nomeados e alterna entre eles e o padrão.
+- Exporta **copiar / .md / .html / PDF**; histórico de atas por reunião.
+
+**Persistência e revisão**
+- Biblioteca de reuniões (IndexedDB): transcrição, ata e histórico de versões
+  reaparecem ao reabrir. Player sincronizado com a transcrição.
+- Configurações: URL do backend, modelo e prompt da ata, idioma, nº de
+  falantes padrão, ganho do microfone, transcrições em paralelo (MAX_JOBS).
+
+### Configurar o "Gerar ata" (Claude CLI)
+
+A ata é gerada pelo [Claude Code CLI](https://claude.com/claude-code) rodando
+na sua máquina, com a **sua conta Claude** (Pro/Max) — sem API key e sem custo
+por token além da assinatura. Configuração única:
+
+```bash
+# 1) instalar o CLI (uma das opções)
+npm install -g @anthropic-ai/claude-code
+# ou: curl -fsSL https://claude.ai/install.sh | bash
+
+# 2) autenticar: rode `claude` e siga o login no navegador
+claude
+
+# 3) testar (deve responder no terminal)
+claude -p "diga oi"
+```
+
+- O backend chama o binário `claude` pelo PATH do processo. Se o serviço
+  launchd não o encontrar (ex.: instalado via nvm), defina `CLAUDE_BIN` com o
+  caminho completo (`which claude`) no ambiente do backend.
+- Sem o CLI configurado, só o botão "Gerar ata" falha — gravação e transcrição
+  continuam funcionando (essas são 100% locais).
+- O modelo usado (Sonnet/Opus/Haiku) e o prompt da ata são ajustáveis na tela
+  ⚙️ de configurações da extensão.
+
+Documentação por componente:
 
 - **Backend** (FastAPI, porta 8765): reusa o pacote `transcrever/`. Veja
   [`server/README.md`](server/README.md).
@@ -184,22 +260,22 @@ Para remover o serviço do backend: `./scripts/uninstall_backend_service.sh`.
 ## Estrutura do projeto
 
 ```
-whisper-transcriber/
-├── transcrever/
-│   ├── __init__.py
-│   ├── __main__.py
-│   ├── cli.py             # CLI (Typer + Rich)
-│   ├── transcriber.py     # Pipeline WhisperX (diarização por canal + híbrida + pyannote)
-│   ├── diarizacao_canais.py # Diarização por canal (aba=L/mic=R) + combinar_falantes
-│   └── formatters.py      # Exportadores TXT / SRT / VTT / JSON com falantes
-├── scripts/
-│   └── install.sh
-├── exemplos/              # áudios para testar
-├── saidas/                # arquivos gerados (ignorado pelo git)
-├── requirements.txt
-├── pyproject.toml
-├── .env.example
-└── README.md
+MeetingTranscriptor/
+├── transcrever/             # pipeline WhisperX + CLI
+│   ├── cli.py               # CLI (Typer + Rich)
+│   ├── transcriber.py       # pipeline (diarização por canal + híbrida + pyannote)
+│   ├── diarizacao_canais.py # diarização por canal (aba=L/mic=R) + combinar_falantes
+│   └── formatters.py        # exportadores TXT / SRT / VTT / JSON com falantes
+├── server/                  # API FastAPI (porta 8765) — fila de jobs, ata via claude CLI
+├── extension/               # extensão Chrome (MV3) — captura + revisão (React)
+│   └── src/review/          # página de revisão: player, falantes, ata, histórico
+├── docs/
+│   ├── CONTRACTS.md         # contratos de integração entre os componentes
+│   └── PROMPT_ATA.md        # prompt padrão da ata (sobrescritível na tela ⚙️)
+├── tests/                   # pytest (pipeline + server); testes da extensão em extension/tests/
+├── scripts/                 # install.sh, serviço launchd do backend
+├── exemplos/                # áudios para testar
+└── saidas/                  # arquivos gerados pela CLI (ignorado pelo git)
 ```
 
 ## Tudo open-source / gratuito
