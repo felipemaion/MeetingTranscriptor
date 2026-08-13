@@ -197,3 +197,26 @@ def test_carregar_estereo_de_audio_mono_devolve_none(tmp_path):
 
 def test_carregar_estereo_arquivo_inexistente_devolve_none(tmp_path):
     assert carregar_estereo(tmp_path / "nao_existe.wav") is None
+
+
+# ---------- canal_silencioso ----------
+
+def test_canal_silencioso_com_zeros():
+    from transcrever.diarizacao_canais import canal_silencioso
+    assert canal_silencioso(np.zeros(16000, dtype=np.float32)) is True
+
+
+def test_canal_silencioso_com_ruido_de_fundo_minimo():
+    from transcrever.diarizacao_canais import canal_silencioso
+    ruido = np.full(16000, 1e-5, dtype=np.float32)
+    assert canal_silencioso(ruido) is True
+
+
+def test_canal_com_audio_nao_e_silencioso():
+    from transcrever.diarizacao_canais import canal_silencioso
+    assert canal_silencioso(np.full(16000, 0.1, dtype=np.float32)) is False
+
+
+def test_canal_vazio_e_silencioso():
+    from transcrever.diarizacao_canais import canal_silencioso
+    assert canal_silencioso(np.array([], dtype=np.float32)) is True
