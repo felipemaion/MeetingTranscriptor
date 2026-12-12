@@ -19,7 +19,7 @@ Cada agente lê: `CLAUDE.md` (padrões) + `team/agents/<papel>.md` (missão) +
 ```bash
 team/start.sh                 # cria worktrees + sessão tmux + lança os agentes
 AUTONOMOUS=1 team/start.sh     # idem, mas agentes sem prompt de permissão
-tmux attach -t mtt            # ver os panes
+tmux select-window -t whisper-transcriber:agents   # ver os panes
 team/send.sh backend "..."    # mandar uma tarefa/mensagem a um agente
 team/watch.sh                 # ver quem está WORKING/WAITING(permissão)/IDLE
 team/decide.sh backend yes    # orquestrador aprova/nega um pedido manualmente

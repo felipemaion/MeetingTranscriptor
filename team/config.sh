@@ -17,7 +17,8 @@ WT_BASE="$(dirname "$REPO_DIR")"
 WT_PREFIX="$WT_BASE/mtt"          # → mtt-backend, mtt-extension, mtt-review-ui
 
 # tmux
-SESSION="mtt"
+# Sessão tmux do projeto (o orquestrador roda nela); o time vive na janela "agents".
+SESSION="whisper-transcriber"
 
 # Onde guardamos o mapeamento papel→pane (preenchido pelo start.sh).
 PANES_FILE="$REPO_DIR/team/.panes"
@@ -57,27 +58,24 @@ branch_de()   { echo "agent/$1"; }
 worktree_de() { echo "${WT_PREFIX}-$1"; }
 charter_de()  { echo "team/agents/$1.md"; }
 
-# Rótulo fixo (nome + função) mostrado na borda do pane de cada papel.
-label_de() {
-  case "$1" in
-    backend)      echo "🐍 BACKEND · API FastAPI (transcrever)" ;;
-    extension)    echo "🧩 EXTENSION · captura MV3 (aba+mic)" ;;
-    review-ui)    echo "🖥 REVIEW-UI · tela de transcrição" ;;
-    orchestrator) echo "🧭 ORQUESTRADOR · integra + aprova" ;;
-    *)            echo "$1" ;;
-  esac
+# Título de borda no padrão global: "#painel · projeto · função (modelo) · tarefa".
+# Papel/modelo/tarefa ficam em opções do pane (o claude sobrescreve pane_title).
+BORDER_FORMAT=' ###{pane_index} · #{session_name} · #{?@papel,#{@papel},#{pane_title}}#{?@modelo, (#{@modelo}),}#{?@tarefa, · #{@tarefa},} '
+
+pane_de() { awk -v r="$1" '$1==r{print $2}' "$PANES_FILE"; }
+
+# Atualiza a tarefa mostrada na borda do pane de um papel.
+set_tarefa() {  # $1 = papel  $2 = tarefa
+  tmux set -p -t "$(pane_de "$1")" @tarefa "$2"
 }
 
-# Aplica os rótulos de borda na janela de agentes (idempotente). Recebe o id do
-# pane do orquestrador como argumento e lê papel→pane de PANES_FILE.
+# Aplica os títulos de borda na janela de agentes (idempotente; nunca com -g).
 aplicar_rotulos() {
-  local orch_pane="$1"
   tmux set-window-option -t "$SESSION:agents" pane-border-status top >/dev/null
-  tmux set-window-option -t "$SESSION:agents" pane-border-format \
-    " #{?@role,#{@role},#{pane_title}} " >/dev/null
-  [[ -n "$orch_pane" ]] && tmux set -p -t "$orch_pane" @role "$(label_de orchestrator)"
+  tmux set-window-option -t "$SESSION:agents" pane-border-format "$BORDER_FORMAT" >/dev/null
   while read -r role pane_id; do
     [[ -n "$role" ]] || continue
-    tmux set -p -t "$pane_id" @role "$(label_de "$role")"
+    tmux set -p -t "$pane_id" @papel "$role"
+    tmux set -p -t "$pane_id" @modelo "$WORKER_MODEL"
   done < "$PANES_FILE"
 }

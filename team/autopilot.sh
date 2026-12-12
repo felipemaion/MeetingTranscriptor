@@ -51,7 +51,7 @@ registrar "[autopilot] iniciado $(date '+%H:%M:%S') — intervalo ${INTERVAL}s"
 REVIEW_STATE_DIR="${TMPDIR:-/tmp}/mtt_autopilot"
 mkdir -p "$REVIEW_STATE_DIR"
 
-while tmux has-session -t "$SESSION" 2>/dev/null; do
+while tmux list-panes -t "$SESSION:agents" >/dev/null 2>&1; do
   while read -r role pane_id; do
     [[ -n "$role" ]] || continue
     # -S -60: inclui scrollback, pois o cabeçalho "Bash command" costuma rolar
@@ -98,4 +98,4 @@ while tmux has-session -t "$SESSION" 2>/dev/null; do
   sleep "$INTERVAL"
 done
 
-registrar "[autopilot] encerrado (sessão $SESSION não existe mais)"
+registrar "[autopilot] encerrado (janela $SESSION:agents não existe mais)"
