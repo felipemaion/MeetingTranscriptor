@@ -241,3 +241,37 @@ pedir >2, o mix mono inteiro ia pro pyannote, que colapsava nas vozes dominantes
 
 ## Fase 6 (opcional) — enrollment de voz
 - [ ] adiado. Não iniciar sem aval do orquestrador.
+
+---
+
+# Fase 12 — Preview ao vivo de verdade (ver CONTRACTS.md §6.1)
+
+A Fase 4 deixou só as peças (endpoint, `chunkStream.ts`, modo preview da
+review); nada estava ligado. Agora: texto provisório no **painel lateral**
+durante a gravação (~20–40 s de atraso), substituído pelo final diarizado.
+
+## backend (branch `agent/backend`)
+- [ ] B12. `transcrever_chunk` com modelo de preview em **cache** (carrega 1×;
+      teste: duas chamadas ⇒ um load), `WHISPER_PREVIEW_MODEL` (padrão
+      `large-v3-turbo`), faster-whisper direto, `vad_filter=True`; rota fora do
+      event loop. Atualizar server/README (variável nova).
+
+## extension (branch `agent/extension`)
+- [ ] E26. Offscreen: 2º MediaRecorder reiniciado a cada 20 s, envio sequencial
+      a `/api/stream/chunk` (reusar `chunkStream.ts`), timestamps absolutos,
+      acumulado em memória, `PREVIEW_CHUNK` + resposta a `GET_PREVIEW`. Falha
+      de rede não afeta a gravação. Lógica de fila/offset testada (pura).
+- [ ] E27. Manifest: permissão `sidePanel` + `side_panel.default_path:
+      src/review/live.html` (entrada no build); popup abre o painel ao Gravar.
+      `npm run typecheck` + `npm run build` verdes.
+
+## review-ui (branch `agent/review-ui`)
+- [ ] U22. `src/review/live.html` + `LivePreview.tsx`: ao abrir pede
+      `GET_PREVIEW`, ouve `PREVIEW_CHUNK`, lista texto com timestamp,
+      autoscroll; vazio = "Aguardando o primeiro trecho (~20 s)…"; em
+      `RECORDING_SAVED` mostra "Abrir revisão". Remover o gancho morto
+      `window.__mttAddChunk`. Testes com mock fiel de `chrome.runtime`.
+
+## orquestrador
+- [ ] V12. Integrar e testar no Chrome numa reunião real (painel abre, texto
+      chega, final substitui).

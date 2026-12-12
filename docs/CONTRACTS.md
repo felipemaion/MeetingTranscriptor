@@ -121,6 +121,38 @@ passe final via `/api/transcribe`). KISS: um endpoint, estado em memória.
   resultado diarizado **substitui** o preview na review-ui.
 - A review-ui mostra o preview acumulado e troca pelo final quando este chega.
 
+### 6.1 Ligação real (Fase 12)
+
+**Backend.** `transcrever_chunk` usa um modelo faster-whisper **carregado uma vez**
+(cache em memória) e separado do passe final: `WHISPER_PREVIEW_MODEL` (padrão
+`large-v3-turbo`), mesmo device/compute_type do servidor, `language` do
+servidor, `vad_filter=True`. O trabalho pesado roda fora do event loop (rota
+síncrona `def` ou threadpool), para não travar SSE/jobs.
+
+**Trechos (offscreen).** Um **segundo** `MediaRecorder` sobre o mesmo
+`dest.stream` da gravação, reiniciado (stop→start) a cada `PREVIEW_CHUNK_MS =
+20000`: cada blob é um webm **completo** (decodificável sozinho). A gravação
+principal não muda. Envio **sequencial** (um POST por vez, na ordem de `seq`);
+offset = duração medida dos trechos anteriores. Servidor fora do ar ⇒ loga e
+segue; **nunca** interrompe a gravação.
+
+**Mensagens (`chrome.runtime`)**, timestamps já **absolutos** (segundos desde o
+início da reunião):
+
+| type | direção | payload |
+|------|---------|---------|
+| `PREVIEW_CHUNK` | offscreen → todos | `{ recId, seq, segments: [{start,end,text}] }` |
+| `GET_PREVIEW` | painel → offscreen | resposta `{ recId, segments }` (acumulado; `recId: null` se não grava) |
+| `RECORDING_SAVED` | (já existe) | o painel mostra "Abrir revisão" para `recId` |
+
+O acumulado vive **em memória no offscreen** (não vai ao IndexedDB): o painel
+aberto depois pede `GET_PREVIEW` e continua por `PREVIEW_CHUNK`.
+
+**Onde aparece: painel lateral do Chrome.** Página `src/review/live.html`
+(área review-ui), declarada no manifest como `side_panel.default_path` com a
+permissão `sidePanel` (área extension). O popup abre o painel no clique de
+Gravar (`chrome.sidePanel.open({ tabId })`, que exige o gesto do usuário).
+
 ## 7. Ata/Resumo via Claude CLI (Fase 7)
 
 Gera a ata da reunião usando o **`claude` CLI** (assinatura Max do usuário — sem
