@@ -167,6 +167,19 @@ def combinar_falantes(
     return finais
 
 
+def canal_silencioso(canal: np.ndarray, limiar_rms: float = 1e-3) -> bool:
+    """Diz se o canal só tem silêncio/ruído de fundo (RMS abaixo de ~-60 dBFS).
+
+    Um canal mudo (reunião presencial só no mic, aba sem áudio) faria a
+    diarização por canal colapsar tudo num falante só — melhor detectar e
+    separar por voz no áudio completo.
+    """
+    if canal.size == 0:
+        return True
+    rms = float(np.sqrt(np.mean(np.square(canal, dtype=np.float64))))
+    return rms < limiar_rms
+
+
 def _energia(canal: np.ndarray, inicio: int, fim: int) -> float:
     trecho = canal[max(0, inicio):max(0, fim)]
     if trecho.size == 0:

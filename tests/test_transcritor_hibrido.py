@@ -104,3 +104,40 @@ def test_ate_dois_falantes_nao_chama_pyannote(tmp_path):
 
     fake_pyannote.assert_not_called()
     assert set(res.falantes_detectados) == {"SPEAKER_00", "SPEAKER_01"}
+
+
+def test_canal_silencioso_cai_para_pyannote_no_mix(tmp_path):
+    """Estéreo com a aba (L) muda — ex.: reunião presencial captada só pelo mic —
+    deve IGNORAR a separação por canal e rodar o pyannote por voz no mix inteiro,
+    com o nº de falantes pedido SEM redução (ninguém é reservado)."""
+    segments = [
+        {"start": 0.0, "end": 1.0, "text": "a", "_voz_remota": "SPEAKER_00"},
+        {"start": 1.0, "end": 2.0, "text": "b", "_voz_remota": "SPEAKER_01"},
+        {"start": 2.0, "end": 3.0, "text": "c", "_voz_remota": "SPEAKER_02"},
+    ]
+    esquerdo = np.zeros(3 * SR, dtype=np.float32)                    # aba muda
+    direito = np.full(3 * SR, 0.3, dtype=np.float32)                 # tudo no mic
+
+    fake_wx = _fake_whisperx(segments)
+    mix = np.full(3 * SR, 0.15, dtype=np.float32)
+    fake_wx.load_audio = lambda _p: mix
+
+    opcoes = OpcoesTranscricao(
+        diarizar=True, diarizar_por_canal=True, falantes_min=3, falantes_max=3,
+    )
+    fake_pyannote = MagicMock(return_value="diar-fake")
+    audio_path = tmp_path / "reuniao.wav"
+    audio_path.write_bytes(b"fake")
+
+    with patch.dict(sys.modules, {"whisperx": fake_wx}), \
+         patch("transcrever.diarizacao_canais.carregar_estereo",
+               return_value=(esquerdo, direito)), \
+         patch("transcrever.transcriber._executar_pyannote", fake_pyannote):
+        res = Transcritor(opcoes).transcrever(audio_path)
+
+    # Pyannote rodou no MIX (não no canal L morto), com min/max = 3 (sem -1).
+    args = fake_pyannote.call_args.args
+    assert np.array_equal(args[2], mix)
+    assert args[3] == 3 and args[4] == 3
+    # As 3 vozes vieram da diarização por timbre.
+    assert res.falantes_detectados == ["SPEAKER_00", "SPEAKER_01", "SPEAKER_02"]

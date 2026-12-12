@@ -250,6 +250,7 @@ class Transcritor:
         from .diarizacao_canais import (
             SAMPLE_RATE,
             atribuir_falantes_por_canal,
+            canal_silencioso,
             carregar_estereo,
             combinar_falantes,
             excede_capacidade_de_canais,
@@ -261,6 +262,15 @@ class Transcritor:
         estereo = None
         if opcoes.diarizar and opcoes.diarizar_por_canal:
             estereo = carregar_estereo(caminho_audio)
+
+        # Canal mudo (ex.: presencial captado só pelo mic) faria a separação por
+        # canal juntar todo mundo num falante só — melhor separar por voz.
+        if estereo is not None and any(canal_silencioso(c) for c in estereo):
+            avisos.append(
+                "Um dos canais está silencioso — diarização por canal desativada; "
+                "separando por voz no áudio completo."
+            )
+            estereo = None
 
         if opcoes.diarizar and estereo is not None:
             # ----- 4a. Diarização com canais (você × remotos) -----
